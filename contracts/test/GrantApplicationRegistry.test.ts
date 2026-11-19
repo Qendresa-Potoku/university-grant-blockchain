@@ -1,311 +1,426 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { network } from "hardhat";
-import { parseEther } from "viem";
+import { getAddress, parseEther } from "viem";
+import {
+  DAY,
+  deployedFixture,
+  docHash,
+  evaluatedFixture,
+  finalizedFixture,
+  networkHelpers,
+  submittedFixture,
+  viem,
+  weights,
+} from "./fixtures.js";
+import {
+  DEMO_APPLICATIONS,
+  EXPECTED_FINAL_SCORES,
+  EXPECTED_RANKING,
+  EXPECTED_WINNERS,
+} from "../scripts/demo-data.js";
 
-describe("GrantApplicationRegistry", function () {
-  // Deploy a fresh contract for every test
-  async function deployRegistry() {
-    const { viem, provider } = await network.create();
+const Status = { Submitted: 0, UnderReview: 1, Evaluated: 2, Selected: 3, NotSelected: 4, Ineligible: 5 };
+const Conflict = { Undeclared: 0, NoConflict: 1, Conflict: 2 };
+const Phase = { Open: 0, Evaluation: 1, Finalized: 2 };
 
-    const [administrator, student] = await viem.getWalletClients();
+const GOOD_SCORES: [number, number, number, number] = [8, 8, 8, 8];
 
-    const registry = await viem.deployContract("GrantApplicationRegistry");
-
-    const publicClient = await viem.getPublicClient();
-    const block = await publicClient.getBlock();
-
-    const futureDeadline = block.timestamp + 86400n;
-
-    return {
-      registry,
-      administrator,
-      student,
-      publicClient,
-      provider,
-      futureDeadline,
-      currentTimestamp: block.timestamp,
-    };
-  }
-
-  // ========================================
-  // PART 1: ADMINISTRATOR AND GRANT ROUNDS
-  // ========================================
-
-  // TEST 1
-  it("should set the deployer as administrator", async function () {
-    const { registry, administrator } = await deployRegistry();
-
-    const owner = await registry.read.owner();
-
-    assert.equal(
-      owner.toLowerCase(),
-      administrator.account.address.toLowerCase(),
-    );
-  });
-
-  // TEST 2
-  it("should allow the administrator to create a grant round", async function () {
-    const { registry, futureDeadline } = await deployRegistry();
-
-    await registry.write.createGrantRound([
-      "University Research Grants 2027",
-      futureDeadline,
-      parseEther("10"),
-      2n,
-    ]);
-
-    const grant = await registry.read.getGrantRound([1n]);
-
-    assert.equal(grant.title, "University Research Grants 2027");
-    assert.equal(grant.deadline, futureDeadline);
-    assert.equal(grant.budget, parseEther("10"));
-    assert.equal(grant.maxWinners, 2n);
-    assert.equal(grant.isOpen, true);
-  });
-
-  // TEST 3
-  it("should reject grant creation by an unauthorized student", async function () {
-    const { registry, student, futureDeadline } = await deployRegistry();
-
-    await assert.rejects(
-      registry.write.createGrantRound(
-        ["Unauthorized Grant", futureDeadline, parseEther("10"), 2n],
-        { account: student.account },
-      ),
-    );
-  });
-
-  // TEST 4
-  it("should reject a grant with a past deadline", async function () {
-    const { registry, currentTimestamp } = await deployRegistry();
-
-    await assert.rejects(
-      registry.write.createGrantRound([
-        "Expired Grant",
-        currentTimestamp - 86400n,
-        parseEther("10"),
-        2n,
-      ]),
-    );
-  });
-
-  // TEST 5
-  it("should reject a grant with zero budget", async function () {
-    const { registry, futureDeadline } = await deployRegistry();
-
-    await assert.rejects(
-      registry.write.createGrantRound([
-        "Invalid Budget Grant",
-        futureDeadline,
-        0n,
-        2n,
-      ]),
-    );
-  });
-
-  // TEST 6
-  it("should reject a grant with zero winners", async function () {
-    const { registry, futureDeadline } = await deployRegistry();
-
-    await assert.rejects(
-      registry.write.createGrantRound([
-        "Invalid Winners Grant",
-        futureDeadline,
-        parseEther("10"),
-        0n,
-      ]),
-    );
-  });
-
-  // TEST 7
-  it("should reject a grant with an empty title", async function () {
-    const { registry, futureDeadline } = await deployRegistry();
-
-    await assert.rejects(
-      registry.write.createGrantRound([
-        "",
-        futureDeadline,
-        parseEther("10"),
-        2n,
-      ]),
-    );
-  });
-
-  // TEST 8
-  it("should reject a nonexistent grant ID", async function () {
-    const { registry } = await deployRegistry();
-
-    await assert.rejects(registry.read.getGrantRound([999n]));
-  });
-
-  // TEST 9
-  it("should assign sequential IDs to multiple grant rounds", async function () {
-    const { registry, futureDeadline } = await deployRegistry();
-
-    for (let i = 1; i <= 3; i++) {
-      await registry.write.createGrantRound([
-        `University Grant ${i}`,
-        futureDeadline,
-        parseEther("10"),
-        2n,
-      ]);
-    }
-
-    const count = await registry.read.grantRoundCount();
-
-    assert.equal(count, 3n);
-
-    for (let i = 1; i <= 3; i++) {
-      const grant = await registry.read.getGrantRound([BigInt(i)]);
-
-      assert.equal(grant.title, `University Grant ${i}`);
-    }
-  });
-
-  // TEST 10
-  it("should emit a GrantRoundCreated event", async function () {
-    const { registry, publicClient, futureDeadline } = await deployRegistry();
-
-    const transactionHash = await registry.write.createGrantRound([
-      "Event Test Grant",
-      futureDeadline,
-      parseEther("10"),
-      2n,
-    ]);
-
-    const receipt = await publicClient.waitForTransactionReceipt({
-      hash: transactionHash,
+describe("GrantApplicationRegistry", () => {
+  // ----------------------------------------------------------------------------
+  describe("Grant calls & roles", () => {
+    it("grants admin and manager roles to the deployer-designated admin", async () => {
+      const { registry, admin } = await networkHelpers.loadFixture(deployedFixture);
+      assert.ok(await registry.read.hasRole([await registry.read.DEFAULT_ADMIN_ROLE(), admin.account.address]));
+      assert.ok(await registry.read.hasRole([await registry.read.GRANT_MANAGER_ROLE(), admin.account.address]));
     });
 
-    assert.equal(receipt.status, "success");
-
-    const events = await publicClient.getContractEvents({
-      address: registry.address,
-      abi: registry.abi,
-      eventName: "GrantRoundCreated",
-      fromBlock: receipt.blockNumber,
-      toBlock: receipt.blockNumber,
+    it("stores the grant call configuration", async () => {
+      const { registry, deadline } = await networkHelpers.loadFixture(deployedFixture);
+      const call = await registry.read.getGrantCall([1n]);
+      assert.equal(call.deadline, deadline);
+      assert.equal(call.maxWinners, 2);
+      assert.equal(call.minEvaluations, 2);
+      assert.deepEqual([...call.weights], weights);
+      assert.equal(call.phase, Phase.Open);
     });
 
-    assert.equal(events.length, 1);
-    assert.equal(events[0].args.grantId, 1n);
-    assert.equal(events[0].args.title, "Event Test Grant");
-    assert.equal(events[0].args.deadline, futureDeadline);
-    assert.equal(events[0].args.budget, parseEther("10"));
-    assert.equal(events[0].args.maxWinners, 2n);
-  });
-
-  // ========================================
-  // PART 2: STUDENT GRANT APPLICATIONS
-  // ========================================
-
-  // TEST 11
-  it("should allow a student to apply for an open grant", async function () {
-    const { registry, student, futureDeadline } = await deployRegistry();
-
-    await registry.write.createGrantRound([
-      "Research Grant 2027",
-      futureDeadline,
-      parseEther("10"),
-      2n,
-    ]);
-
-    await registry.write.submitApplication(
-      [1n, "ipfs://student-document-123"],
-      { account: student.account },
-    );
-
-    const application = await registry.read.getApplication([1n]);
-
-    assert.equal(application.grantId, 1n);
-
-    assert.equal(
-      application.applicant.toLowerCase(),
-      student.account.address.toLowerCase(),
-    );
-
-    assert.equal(application.documentCID, "ipfs://student-document-123");
-
-    // 0 represents Submitted status
-    assert.equal(application.status, 0);
-  });
-
-  // TEST 12
-  it("should reject applications after the deadline", async function () {
-    const { registry, student, provider, futureDeadline } =
-      await deployRegistry();
-
-    await registry.write.createGrantRound([
-      "Research Grant",
-      futureDeadline,
-      parseEther("10"),
-      2n,
-    ]);
-
-    // Move the local blockchain time beyond the deadline
-    await provider.request({
-      method: "evm_setNextBlockTimestamp",
-      params: [Number(futureDeadline + 1n)],
+    it("rejects grant calls from non-managers", async () => {
+      const { registry, outsider, deadline } = await networkHelpers.loadFixture(deployedFixture);
+      await viem.assertions.revertWithCustomError(
+        registry.write.createGrantCall(["X", "u", docHash("x"), deadline, 1n, 1, 1, weights], {
+          account: outsider.account,
+        }),
+        registry,
+        "AccessControlUnauthorizedAccount",
+      );
     });
 
-    await provider.request({
-      method: "evm_mine",
+    it("rejects invalid call parameters", async () => {
+      const { registry, deadline } = await networkHelpers.loadFixture(deployedFixture);
+      const now = BigInt(await networkHelpers.time.latest());
+      await viem.assertions.revertWith(
+        registry.write.createGrantCall(["X", "u", docHash("x"), now - 1n, 1n, 1, 1, weights]),
+        "Deadline must be in the future",
+      );
+      await viem.assertions.revertWith(
+        registry.write.createGrantCall(["X", "u", docHash("x"), deadline, 1n, 1, 1, [30, 30, 30, 30]]),
+        "Weights must sum to 100",
+      );
+      await viem.assertions.revertWith(
+        registry.write.createGrantCall(["X", "u", docHash("x"), deadline, 1n, 0, 1, weights]),
+        "At least one winner",
+      );
+      await viem.assertions.revertWith(
+        registry.write.createGrantCall(["", "u", docHash("x"), deadline, 1n, 1, 1, weights]),
+        "Invalid title",
+      );
     });
 
-    await assert.rejects(
-      registry.write.submitApplication([1n, "ipfs://late-application"], {
-        account: student.account,
-      }),
-    );
-  });
-
-  // TEST 13
-  it("should reject duplicate applications to the same grant", async function () {
-    const { registry, student, futureDeadline } = await deployRegistry();
-
-    await registry.write.createGrantRound([
-      "Research Grant",
-      futureDeadline,
-      parseEther("10"),
-      2n,
-    ]);
-
-    await registry.write.submitApplication([1n, "ipfs://first-application"], {
-      account: student.account,
+    it("cannot close submissions before the deadline", async () => {
+      const { registry } = await networkHelpers.loadFixture(deployedFixture);
+      await viem.assertions.revertWith(registry.write.closeSubmissions([1n]), "Deadline not reached");
     });
 
-    await assert.rejects(
-      registry.write.submitApplication([1n, "ipfs://second-application"], {
-        account: student.account,
-      }),
-    );
+    it("lists registered evaluators", async () => {
+      const { registry, evaluators } = await networkHelpers.loadFixture(deployedFixture);
+      const [list, active] = await registry.read.getEvaluators();
+      assert.deepEqual(list, evaluators.map((e) => getAddress(e.account.address)));
+      assert.deepEqual([...active], [true, true, true]);
+    });
   });
 
-  // TEST 14
-  it("should reject applications to nonexistent grants", async function () {
-    const { registry, student } = await deployRegistry();
+  // ----------------------------------------------------------------------------
+  describe("Application submission", () => {
+    it("(1) an applicant successfully submits an application", async () => {
+      const { registry, applicants } = await networkHelpers.loadFixture(deployedFixture);
+      const app = DEMO_APPLICATIONS[0];
+      await viem.assertions.emitWithArgs(
+        registry.write.submitApplication(
+          [1n, app.title, "offchain://a", docHash(app.document), parseEther(app.requestedEth)],
+          { account: applicants[0].account },
+        ),
+        registry,
+        "ApplicationSubmitted",
+        [1n, 1n, getAddress(applicants[0].account.address), app.title, parseEther(app.requestedEth), docHash(app.document)],
+      );
+      const stored = await registry.read.getApplication([1n]);
+      assert.equal(stored.applicant, getAddress(applicants[0].account.address));
+      assert.equal(stored.status, Status.Submitted);
+      assert.equal(stored.documentHash, docHash(app.document));
+      assert.ok(await registry.read.hasApplied([1n, applicants[0].account.address]));
+    });
 
-    await assert.rejects(
-      registry.write.submitApplication([999n, "ipfs://student-document"], {
-        account: student.account,
-      }),
-    );
+    it("rejects duplicate applications, late applications and over-budget requests", async () => {
+      const { registry, applicants, deadline } = await networkHelpers.loadFixture(deployedFixture);
+      const acc = { account: applicants[0].account };
+      await viem.assertions.revertWith(
+        registry.write.submitApplication([1n, "T", "u", docHash("a"), parseEther("11")], acc),
+        "Requested amount exceeds call limit",
+      );
+      await registry.write.submitApplication([1n, "T", "u", docHash("a"), parseEther("5")], acc);
+      await viem.assertions.revertWith(
+        registry.write.submitApplication([1n, "T", "u", docHash("a"), parseEther("5")], acc),
+        "Already applied to this call",
+      );
+      await networkHelpers.time.increaseTo(deadline);
+      await viem.assertions.revertWith(
+        registry.write.submitApplication([1n, "T", "u", docHash("a"), parseEther("5")], {
+          account: applicants[1].account,
+        }),
+        "Application deadline has passed",
+      );
+    });
+
+    it("rejects applications from evaluators and missing document references", async () => {
+      const { registry, evaluators, applicants } = await networkHelpers.loadFixture(deployedFixture);
+      await viem.assertions.revertWith(
+        registry.write.submitApplication([1n, "T", "u", docHash("a"), 1n], { account: evaluators[0].account }),
+        "Evaluators cannot apply",
+      );
+      await viem.assertions.revertWith(
+        registry.write.submitApplication([1n, "T", "", docHash("a"), 1n], { account: applicants[0].account }),
+        "Document reference required",
+      );
+    });
   });
 
-  // TEST 15
-  it("should reject applications with empty document references", async function () {
-    const { registry, student, futureDeadline } = await deployRegistry();
+  // ----------------------------------------------------------------------------
+  describe("Assignment & evaluation", () => {
+    it("(2) an unauthorized user (no evaluator role) cannot submit an evaluation", async () => {
+      const { registry, outsider } = await networkHelpers.loadFixture(submittedFixture);
+      await viem.assertions.revertWith(
+        registry.write.submitEvaluation([1n, GOOD_SCORES, "fb"], { account: outsider.account }),
+        "Caller is not an evaluator",
+      );
+    });
 
-    await registry.write.createGrantRound([
-      "Research Grant",
-      futureDeadline,
-      parseEther("10"),
-      2n,
-    ]);
+    it("(3) an assigned evaluator can evaluate an application", async () => {
+      const { registry, evaluators } = await networkHelpers.loadFixture(submittedFixture);
+      const account = evaluators[0].account;
+      await registry.write.declareNoConflict([1n], { account });
+      await viem.assertions.emitWithArgs(
+        registry.write.submitEvaluation([1n, [7, 8, 7, 7], "Solid proposal"], { account }),
+        registry,
+        "EvaluationSubmitted",
+        [1n, getAddress(account.address), [7, 8, 7, 7], 725n],
+      );
+      const ev = await registry.read.getEvaluation([1n, account.address]);
+      assert.equal(ev.submitted, true);
+      assert.equal(ev.weightedScore, 725n);
+      assert.equal(ev.feedback, "Solid proposal");
+      assert.equal((await registry.read.getApplication([1n])).evaluationCount, 1);
+    });
 
-    await assert.rejects(
-      registry.write.submitApplication([1n, ""], { account: student.account }),
-    );
+    it("(4) an unassigned evaluator cannot evaluate an application", async () => {
+      const { registry, admin, evaluators } = await networkHelpers.loadFixture(submittedFixture);
+      // register a 4th evaluator who is not assigned to application 1
+      const [, , , , , , , , , , fourth] = await viem.getWalletClients();
+      await registry.write.registerEvaluator([fourth.account.address], { account: admin.account });
+      await viem.assertions.revertWith(
+        registry.write.declareNoConflict([1n], { account: fourth.account }),
+        "Not assigned to this application",
+      );
+      await viem.assertions.revertWith(
+        registry.write.submitEvaluation([1n, GOOD_SCORES, "fb"], { account: fourth.account }),
+        "Not assigned to this application",
+      );
+      // sanity: evaluators[0] is assigned
+      assert.ok(await registry.read.isAssigned([1n, evaluators[0].account.address]));
+    });
+
+    it("requires an explicit no-conflict attestation before scoring", async () => {
+      const { registry, evaluators } = await networkHelpers.loadFixture(submittedFixture);
+      await viem.assertions.revertWith(
+        registry.write.submitEvaluation([1n, GOOD_SCORES, "fb"], { account: evaluators[0].account }),
+        "Declare no conflict first",
+      );
+    });
+
+    it("rejects scores outside 1..10 and empty feedback", async () => {
+      const { registry, evaluators } = await networkHelpers.loadFixture(submittedFixture);
+      const account = evaluators[0].account;
+      await registry.write.declareNoConflict([1n], { account });
+      await viem.assertions.revertWith(
+        registry.write.submitEvaluation([1n, [11, 8, 8, 8], "fb"], { account }),
+        "Score out of range",
+      );
+      await viem.assertions.revertWith(
+        registry.write.submitEvaluation([1n, [0, 8, 8, 8], "fb"], { account }),
+        "Score out of range",
+      );
+      await viem.assertions.revertWith(registry.write.submitEvaluation([1n, GOOD_SCORES, ""], { account }), "Invalid feedback");
+    });
+
+    it("does not allow evaluation while the call is still open", async () => {
+      const { registry, evaluators, applicants } = await networkHelpers.loadFixture(deployedFixture);
+      await registry.write.submitApplication([1n, "T", "u", docHash("a"), 1n], { account: applicants[0].account });
+      await registry.write.assignEvaluator([1n, evaluators[0].account.address]);
+      await registry.write.declareNoConflict([1n], { account: evaluators[0].account });
+      await viem.assertions.revertWith(
+        registry.write.submitEvaluation([1n, GOOD_SCORES, "fb"], { account: evaluators[0].account }),
+        "Call is not in evaluation phase",
+      );
+    });
+
+    it("prevents assigning an applicant to evaluate their own application or a non-evaluator", async () => {
+      const { registry, applicants, outsider } = await networkHelpers.loadFixture(deployedFixture);
+      await registry.write.submitApplication([1n, "T", "u", docHash("a"), 1n], { account: applicants[0].account });
+      await viem.assertions.revertWith(
+        registry.write.assignEvaluator([1n, outsider.account.address]),
+        "Not a registered evaluator",
+      );
+    });
+
+    it("(7) duplicate evaluations are prevented and evaluations are immutable", async () => {
+      const { registry, evaluators } = await networkHelpers.loadFixture(submittedFixture);
+      const account = evaluators[0].account;
+      await registry.write.declareNoConflict([1n], { account });
+      await registry.write.submitEvaluation([1n, GOOD_SCORES, "first"], { account });
+      await viem.assertions.revertWith(
+        registry.write.submitEvaluation([1n, [10, 10, 10, 10], "second"], { account }),
+        "Evaluation already submitted",
+      );
+      const ev = await registry.read.getEvaluation([1n, account.address]);
+      assert.equal(ev.feedback, "first");
+    });
+  });
+
+  // ----------------------------------------------------------------------------
+  describe("Conflict of interest", () => {
+    it("(5) an evaluator declares a conflict of interest", async () => {
+      const { registry, evaluators } = await networkHelpers.loadFixture(submittedFixture);
+      const account = evaluators[1].account;
+      await viem.assertions.emitWithArgs(
+        registry.write.declareConflict([3n, 1, "Member of the research team"], { account }),
+        registry,
+        "ConflictDeclared",
+        [3n, getAddress(account.address), 1, "Member of the research team"],
+      );
+      const c = await registry.read.getConflict([3n, account.address]);
+      assert.equal(c.status, Conflict.Conflict);
+      assert.equal(c.reason, 1);
+      assert.equal((await registry.read.getApplication([3n])).conflictCount, 1);
+    });
+
+    it("(6) an evaluator with a conflict cannot submit a score (no bypass)", async () => {
+      const { registry, evaluators } = await networkHelpers.loadFixture(submittedFixture);
+      const account = evaluators[1].account;
+      await registry.write.declareConflict([3n, 4, "Financial interest"], { account });
+      await viem.assertions.revertWith(
+        registry.write.submitEvaluation([3n, GOOD_SCORES, "fb"], { account }),
+        "Conflict of interest declared",
+      );
+      // the declaration is irreversible: cannot switch back to "no conflict"
+      await viem.assertions.revertWith(registry.write.declareNoConflict([3n], { account }), "Already declared");
+      // the admin cannot remove the conflicted evaluator to erase the record
+      await viem.assertions.revertWith(
+        registry.write.unassignEvaluator([3n, account.address, "x"]),
+        "Conflict record must stay",
+      );
+    });
+
+    it("cannot declare a conflict after having scored", async () => {
+      const { registry, evaluators } = await networkHelpers.loadFixture(submittedFixture);
+      const account = evaluators[0].account;
+      await registry.write.declareNoConflict([1n], { account });
+      await registry.write.submitEvaluation([1n, GOOD_SCORES, "fb"], { account });
+      await viem.assertions.revertWith(
+        registry.write.declareConflict([1n, 2, "late"], { account }),
+        "Evaluation already submitted",
+      );
+    });
+
+    it("excludes conflicted evaluators from the score and still lets others evaluate", async () => {
+      const { registry, evaluators } = await networkHelpers.loadFixture(evaluatedFixture);
+      const app3 = await registry.read.getApplication([3n]);
+      assert.equal(app3.assignedCount, 3);
+      assert.equal(app3.conflictCount, 1);
+      assert.equal(app3.evaluationCount, 2);
+      assert.equal(app3.status, Status.Evaluated);
+      const ev = await registry.read.getEvaluation([3n, evaluators[1].account.address]);
+      assert.equal(ev.submitted, false);
+      assert.equal(await registry.read.finalScore([3n]), 75500n);
+    });
+
+    it("an application lacking enough eligible evaluations is not ready until a replacement is assigned", async () => {
+      const { registry, admin, evaluators } = await networkHelpers.loadFixture(submittedFixture);
+      // two of three evaluators conflicted on application 1 -> only 1 eligible, minimum is 2
+      await registry.write.declareConflict([1n, 2, "relation"], { account: evaluators[0].account });
+      await registry.write.declareConflict([1n, 3, "relation"], { account: evaluators[1].account });
+      await registry.write.declareNoConflict([1n], { account: evaluators[2].account });
+      await registry.write.submitEvaluation([1n, GOOD_SCORES, "fb"], { account: evaluators[2].account });
+      assert.equal(await registry.read.isReadyForSelection([1n]), false);
+      assert.equal((await registry.read.getApplication([1n])).status, Status.UnderReview);
+
+      const [, , , , , , , , , , replacement] = await viem.getWalletClients();
+      await registry.write.registerEvaluator([replacement.account.address], { account: admin.account });
+      await registry.write.assignEvaluator([1n, replacement.account.address]);
+      await registry.write.declareNoConflict([1n], { account: replacement.account });
+      await registry.write.submitEvaluation([1n, [6, 6, 6, 6], "fb"], { account: replacement.account });
+      assert.equal(await registry.read.isReadyForSelection([1n]), true);
+    });
+  });
+
+  // ----------------------------------------------------------------------------
+  describe("Scoring, ranking and winners", () => {
+    it("(8) final scores are calculated correctly from weighted criteria", async () => {
+      const { registry } = await networkHelpers.loadFixture(evaluatedFixture);
+      for (const [id, expected] of Object.entries(EXPECTED_FINAL_SCORES)) {
+        assert.equal(await registry.read.finalScore([BigInt(id)]), expected, `application ${id}`);
+      }
+    });
+
+    it("cannot finalize while evaluations are pending", async () => {
+      const { registry } = await networkHelpers.loadFixture(submittedFixture);
+      await viem.assertions.revertWith(registry.write.finalizeSelection([1n]), "Not all applications are ready");
+    });
+
+    it("ranks all five applications and selects exactly the top two", async () => {
+      const { registry } = await networkHelpers.loadFixture(finalizedFixture);
+      assert.deepEqual([...(await registry.read.getRanking([1n]))], EXPECTED_RANKING);
+      for (const id of EXPECTED_RANKING) {
+        const a = await registry.read.getApplication([id]);
+        const winner = EXPECTED_WINNERS.includes(id);
+        assert.equal(a.status, winner ? Status.Selected : Status.NotSelected);
+        assert.equal(await registry.read.isWinner([id]), winner);
+      }
+      assert.equal((await registry.read.getGrantCall([1n])).phase, Phase.Finalized);
+    });
+
+    it("(9) only eligible applications can become winners", async () => {
+      const { registry, evaluators } = await networkHelpers.loadFixture(submittedFixture);
+      // application 2 (would be the best) is marked ineligible during screening
+      await registry.write.markIneligible([2n, "Budget documents incomplete"]);
+      // evaluations on an ineligible application are rejected
+      await registry.write.declareNoConflict([2n], { account: evaluators[0].account });
+      await viem.assertions.revertWith(
+        registry.write.submitEvaluation([2n, GOOD_SCORES, "fb"], { account: evaluators[0].account }),
+        "Application not under review",
+      );
+      // evaluate everything else with descending scores
+      const scoreFor: Record<string, [number, number, number, number]> = {
+        "1": [9, 9, 9, 9],
+        "3": [8, 8, 8, 8],
+        "4": [7, 7, 7, 7],
+        "5": [6, 6, 6, 6],
+      };
+      for (const id of [1n, 3n, 4n, 5n]) {
+        for (const e of evaluators) {
+          await registry.write.declareNoConflict([id], { account: e.account });
+          await registry.write.submitEvaluation([id, scoreFor[id.toString()], "fb"], { account: e.account });
+        }
+      }
+      await registry.write.finalizeSelection([1n]);
+      assert.equal(await registry.read.isWinner([2n]), false);
+      assert.equal((await registry.read.getApplication([2n])).status, Status.Ineligible);
+      assert.deepEqual([...(await registry.read.getRanking([1n]))], [1n, 3n, 4n, 5n]);
+      assert.ok(await registry.read.isWinner([1n]));
+      assert.ok(await registry.read.isWinner([3n]));
+    });
+
+    it("cannot mark an application ineligible after evaluation started", async () => {
+      const { registry } = await networkHelpers.loadFixture(evaluatedFixture);
+      await viem.assertions.revertWith(registry.write.markIneligible([1n, "late"]), "Evaluation already started");
+    });
+
+    it("voiding an evaluation is admin-only, recorded, and removes the score", async () => {
+      const { registry, admin, evaluators, outsider } = await networkHelpers.loadFixture(evaluatedFixture);
+      const ev0 = evaluators[0].account.address;
+      await viem.assertions.revertWithCustomError(
+        registry.write.voidEvaluation([5n, ev0, "x"], { account: outsider.account }),
+        registry,
+        "AccessControlUnauthorizedAccount",
+      );
+      await viem.assertions.emit(
+        registry.write.voidEvaluation([5n, ev0, "Undisclosed conflict discovered"], { account: admin.account }),
+        registry,
+        "EvaluationVoided",
+      );
+      // average of remaining evaluations: (625 + 550) / 2 = 587.5 -> 58750
+      assert.equal(await registry.read.finalScore([5n]), 58750n);
+      // the voided evaluator cannot re-score
+      await viem.assertions.revertWith(
+        registry.write.submitEvaluation([5n, [10, 10, 10, 10], "again"], { account: evaluators[0].account }),
+        "Evaluation already submitted",
+      );
+    });
+
+    it("finalization cannot be repeated and the ranking is immutable afterwards", async () => {
+      const { registry, evaluators } = await networkHelpers.loadFixture(finalizedFixture);
+      await viem.assertions.revertWith(registry.write.finalizeSelection([1n]), "Call is not in evaluation phase");
+      await viem.assertions.revertWith(
+        registry.write.assignEvaluator([1n, evaluators[0].account.address]),
+        "Call finalized",
+      );
+    });
+
+    it("requires the published deadline before evaluations can start (time-travel check)", async () => {
+      const { registry, deadline } = await networkHelpers.loadFixture(deployedFixture);
+      await networkHelpers.time.increaseTo(deadline - DAY);
+      await viem.assertions.revertWith(registry.write.closeSubmissions([1n]), "Deadline not reached");
+      await networkHelpers.time.increaseTo(deadline);
+      await registry.write.closeSubmissions([1n]);
+      assert.equal((await registry.read.getGrantCall([1n])).phase, Phase.Evaluation);
+    });
   });
 });

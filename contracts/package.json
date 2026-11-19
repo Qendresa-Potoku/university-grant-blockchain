@@ -2,9 +2,17 @@
   "name": "contracts",
   "version": "1.0.0",
   "type": "module",
+  "scripts": {
+    "build": "hardhat build",
+    "test": "hardhat test",
+    "node": "hardhat node",
+    "seed": "hardhat run scripts/deploy-and-seed.ts --network localhost",
+    "typecheck": "hardhat build && tsc --noEmit"
+  },
   "devDependencies": {
     "@nomicfoundation/hardhat-ignition": "^3.1.10",
     "@nomicfoundation/hardhat-toolbox-viem": "^5.0.7",
+    "@openzeppelin/contracts": "^5.4.0",
     "@types/node": "^22.20.5",
     "forge-std": "github:foundry-rs/forge-std#v1.17.0",
     "hardhat": "^3.22.0",
