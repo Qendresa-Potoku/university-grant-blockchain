@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { RPC_URL } from "./lib/chain";
+import { ApplicationForm } from "./ApplicationForm";
+import { browserProvider, CHAIN_ID, errorMessage, hasWallet, RPC_URL, switchToLocalNetwork } from "./lib/chain";
 import { loadChainData } from "./lib/data";
 import { date, eth, relative } from "./lib/format";
 import { AppStatus, CallPhase, CRITERIA, GrantStatus, type ChainData, type GrantCall } from "./lib/types";
@@ -14,6 +15,10 @@ export function App() {
   const [data, setData] = useState<ChainData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [walletAddress, setWalletAddress] = useState<string | null>(null);
+  const [walletChainId, setWalletChainId] = useState<number | null>(null);
+  const [walletError, setWalletError] = useState<string | null>(null);
+  const [selectedCallId, setSelectedCallId] = useState<number | null>(null);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -31,9 +36,57 @@ export function App() {
     void refresh();
   }, [refresh]);
 
+  const syncWallet = useCallback(async () => {
+    if (!hasWallet()) return;
+    const accounts = (await window.ethereum!.request({ method: "eth_accounts" })) as string[];
+    const chainHex = (await window.ethereum!.request({ method: "eth_chainId" })) as string;
+    setWalletAddress(accounts[0] ?? null);
+    setWalletChainId(Number.parseInt(chainHex, 16));
+  }, []);
+
+  useEffect(() => {
+    if (!hasWallet()) return;
+    const handleChange = () => {
+      void syncWallet().catch((cause) => setWalletError(errorMessage(cause)));
+    };
+
+    void syncWallet().catch((cause) => setWalletError(errorMessage(cause)));
+    window.ethereum!.on?.("accountsChanged", handleChange);
+    window.ethereum!.on?.("chainChanged", handleChange);
+    return () => {
+      window.ethereum!.removeListener?.("accountsChanged", handleChange);
+      window.ethereum!.removeListener?.("chainChanged", handleChange);
+    };
+  }, [syncWallet]);
+
+  const connectWallet = useCallback(async () => {
+    if (!hasWallet()) {
+      setWalletError("Install a compatible browser wallet to submit an application.");
+      return;
+    }
+    try {
+      await window.ethereum!.request({ method: "eth_requestAccounts" });
+      await syncWallet();
+      setWalletError(null);
+    } catch (cause) {
+      setWalletError(errorMessage(cause));
+    }
+  }, [syncWallet]);
+
+  const switchNetwork = useCallback(async () => {
+    try {
+      await switchToLocalNetwork();
+      await syncWallet();
+      setWalletError(null);
+    } catch (cause) {
+      setWalletError(errorMessage(cause));
+    }
+  }, [syncWallet]);
+
   const activeCalls = data?.calls.filter((call) => call.phase !== CallPhase.Finalized).length ?? 0;
   const selectedApplications = data?.applications.filter((application) => application.status === AppStatus.Selected).length ?? 0;
   const activeGrants = data?.grants.filter((grant) => grant.status === GrantStatus.Active).length ?? 0;
+  const selectedCall = data?.calls.find((call) => call.id === selectedCallId) ?? null;
 
   return (
     <main className="portal">
@@ -42,9 +95,27 @@ export function App() {
           <span className="brand-mark" aria-hidden="true">UG</span>
           <span>University Grant Portal</span>
         </a>
-        <button className="refresh-button" type="button" onClick={() => void refresh()} disabled={loading}>
-          {loading ? "Refreshing…" : "Refresh data"}
-        </button>
+        <div className="topbar-actions">
+          {walletAddress ? (
+            <>
+              <span className="wallet-address" title={walletAddress}>
+                {walletAddress.slice(0, 6)}…{walletAddress.slice(-4)}
+              </span>
+              {walletChainId !== CHAIN_ID && (
+                <button className="refresh-button" type="button" onClick={() => void switchNetwork()}>
+                  Switch network
+                </button>
+              )}
+            </>
+          ) : (
+            <button className="refresh-button" type="button" onClick={() => void connectWallet()}>
+              Connect wallet
+            </button>
+          )}
+          <button className="refresh-button" type="button" onClick={() => void refresh()} disabled={loading}>
+            {loading ? "Refreshing…" : "Refresh data"}
+          </button>
+        </div>
       </header>
 
       <section className="hero">
@@ -54,6 +125,8 @@ export function App() {
           Explore grant calls and follow funding activity recorded by the university grant smart contracts.
         </p>
       </section>
+
+      {walletError && <p className="wallet-error" role="alert">{walletError}</p>}
 
       {error && (
         <section className="message message-error" role="alert">
@@ -103,11 +176,32 @@ export function App() {
                     call={call}
                     now={data.chainTime}
                     applicationCount={data.applications.filter((application) => application.callId === call.id).length}
+                    alreadyApplied={data.applications.some(
+                      (application) => application.callId === call.id && application.applicant.toLowerCase() === walletAddress?.toLowerCase(),
+                    )}
+                    onApply={() => setSelectedCallId(call.id)}
                   />
                 ))}
               </div>
             )}
           </section>
+
+          {selectedCall && (
+            <ApplicationForm
+              call={selectedCall}
+              now={data.chainTime}
+              walletAddress={walletAddress}
+              walletChainId={walletChainId}
+              alreadyApplied={data.applications.some(
+                (application) =>
+                  application.callId === selectedCall.id &&
+                  application.applicant.toLowerCase() === walletAddress?.toLowerCase(),
+              )}
+              onConnect={connectWallet}
+              onSwitchNetwork={switchNetwork}
+              onSubmitted={refresh}
+            />
+          )}
         </>
       )}
 
@@ -128,7 +222,19 @@ function Stat({ label, value }: { label: string; value: string | number }) {
   );
 }
 
-function CallCard({ call, now, applicationCount }: { call: GrantCall; now: number; applicationCount: number }) {
+function CallCard({
+  call,
+  now,
+  applicationCount,
+  alreadyApplied,
+  onApply,
+}: {
+  call: GrantCall;
+  now: number;
+  applicationCount: number;
+  alreadyApplied: boolean;
+  onApply: () => void;
+}) {
   const isAcceptingApplications = call.phase === CallPhase.Open && call.deadline > now;
   const statusLabel =
     call.phase === CallPhase.Open
@@ -173,6 +279,11 @@ function CallCard({ call, now, applicationCount }: { call: GrantCall; now: numbe
               : phaseLabels[call.phase]}
         </span>
         <span>{call.minEvaluations} required evaluation(s)</span>
+        {isAcceptingApplications && (
+          <button className="apply-button" type="button" onClick={onApply} disabled={alreadyApplied}>
+            {alreadyApplied ? "Already applied" : "Apply"}
+          </button>
+        )}
       </div>
       <div className="criteria" aria-label="Evaluation criteria weights">
         {call.weights.map((weight, index) => (
