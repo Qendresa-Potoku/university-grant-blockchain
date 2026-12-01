@@ -105,9 +105,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
     const onRegistry = handler("Registry");
     const onManagement = handler("Management");
-    readProvider.on({ address: REGISTRY_ADDRESS }, onRegistry);
-    readProvider.on({ address: MANAGEMENT_ADDRESS }, onManagement);
+    // Subscribe on the next tick: ethers loses the listener when on/off/on run back to back,
+    // which is what React StrictMode does on mount.
+    let subscribed = false;
+    const timer = window.setTimeout(() => {
+      subscribed = true;
+      readProvider.on({ address: REGISTRY_ADDRESS }, onRegistry);
+      readProvider.on({ address: MANAGEMENT_ADDRESS }, onManagement);
+    });
     return () => {
+      window.clearTimeout(timer);
+      if (!subscribed) return;
       readProvider.off({ address: REGISTRY_ADDRESS }, onRegistry);
       readProvider.off({ address: MANAGEMENT_ADDRESS }, onManagement);
     };
