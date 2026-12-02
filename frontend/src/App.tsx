@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { AdminPage } from "./AdminPage";
 import { ApplicationForm } from "./ApplicationForm";
 import { EvaluatorPage } from "./EvaluatorPage";
 import { RPC_URL } from "./lib/chain";
@@ -17,7 +18,8 @@ const phaseLabels: Record<CallPhase, string> = {
 export function App() {
   const { data, loadError: error, refresh: reload, wallet, wrongNetwork, connect, switchNetwork } = useApp();
   const walletAddress = wallet.address;
-  const onEvaluatorPage = useRoute() === "/evaluator";
+  const route = useRoute();
+  const page = route === "/evaluator" || route === "/admin" ? route : "/";
   const [refreshing, setRefreshing] = useState(false);
   const [selectedCallId, setSelectedCallId] = useState<number | null>(null);
   const loading = refreshing || (!data && !error);
@@ -44,8 +46,9 @@ export function App() {
           <span>University Grant Portal</span>
         </a>
         <nav className="site-nav" aria-label="Main">
-          <a href="#/" aria-current={onEvaluatorPage ? undefined : "page"}>Grants</a>
-          <a href="#/evaluator" aria-current={onEvaluatorPage ? "page" : undefined}>Evaluator</a>
+          <a href="#/" aria-current={page === "/" ? "page" : undefined}>Grants</a>
+          <a href="#/evaluator" aria-current={page === "/evaluator" ? "page" : undefined}>Evaluator</a>
+          <a href="#/admin" aria-current={page === "/admin" ? "page" : undefined}>Manager</a>
         </nav>
         <div className="topbar-actions">
           {walletAddress ? (
@@ -70,7 +73,7 @@ export function App() {
         </div>
       </header>
 
-      {!onEvaluatorPage && (
+      {page === "/" && (
         <section className="hero">
           <p className="eyebrow">Research &amp; Innovation</p>
           <h1>Transparent funding, from application to award.</h1>
@@ -97,9 +100,10 @@ export function App() {
         <p className="message" role="status">Loading grant data from the blockchain…</p>
       )}
 
-      {onEvaluatorPage && <EvaluatorPage />}
+      {page === "/evaluator" && <EvaluatorPage />}
+      {page === "/admin" && <AdminPage />}
 
-      {data && !onEvaluatorPage && (
+      {data && page === "/" && (
         <>
           <section className="stats" aria-label="Grant programme summary">
             <Stat label="Active grant calls" value={activeCalls} />

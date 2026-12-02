@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import type { ContractTransactionResponse, Signer } from "ethers";
 import { CHAIN_ID, registryWith } from "./lib/chain";
 import { conflictReasonLabel, date, eth, sameAddr, statusLabel, weighted } from "./lib/format";
@@ -13,6 +13,7 @@ import {
   type GrantCall,
   type Review,
 } from "./lib/types";
+import { isReviewPending, Panel, ReviewBadge } from "./shared";
 import { useApp } from "./state/AppContext";
 
 const MAX_FEEDBACK_BYTES = 2000;
@@ -33,9 +34,7 @@ interface Assignment {
   review: Review;
 }
 
-function isOutstanding({ review }: Assignment) {
-  return review.assigned && !review.evaluation.submitted && review.conflict.status !== ConflictStatus.Conflict;
-}
+const isOutstanding = ({ review }: Assignment) => isReviewPending(review);
 
 export function EvaluatorPage() {
   const { data, wallet, roles, wrongNetwork, connect, switchNetwork } = useApp();
@@ -56,7 +55,7 @@ export function EvaluatorPage() {
   const currentCall = current && data.calls.find((call) => call.id === current.application.callId);
 
   return (
-    <section className="section evaluator-page">
+    <section className="section workspace-page">
       <div className="section-heading">
         <div>
           <p className="eyebrow">Evaluation committee</p>
@@ -124,21 +123,6 @@ export function EvaluatorPage() {
   );
 }
 
-function ReviewBadge({ review }: { review: Review }) {
-  const [tone, label] = review.evaluation.voided
-    ? ["finalized", "Evaluation voided"]
-    : review.evaluation.submitted
-      ? ["open", "Evaluation submitted"]
-      : review.conflict.status === ConflictStatus.Conflict
-        ? ["evaluation", "Conflict declared"]
-        : !review.assigned
-          ? ["finalized", "Unassigned"]
-          : review.conflict.status === ConflictStatus.NoConflict
-            ? ["evaluation", "Ready to score"]
-            : ["evaluation", "Declaration needed"];
-  return <span className={`phase phase-${tone}`}>{label}</span>;
-}
-
 function Workspace({
   application,
   review,
@@ -189,21 +173,6 @@ function Workspace({
         }
       />
     </div>
-  );
-}
-
-function Panel({ eyebrow, title, aside, children }: { eyebrow: string; title: string; aside?: ReactNode; children: ReactNode }) {
-  return (
-    <article className="application-panel">
-      <div className="application-panel-heading">
-        <div>
-          <p className="eyebrow">{eyebrow}</p>
-          <h2>{title}</h2>
-        </div>
-        {aside}
-      </div>
-      {children}
-    </article>
   );
 }
 
