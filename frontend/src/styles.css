@@ -951,6 +951,48 @@ button:disabled {
   text-align: right;
 }
 
+.report-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.report-form label {
+  display: grid;
+  gap: 8px;
+  color: #304b41;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.report-hint {
+  color: #718078;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.report-form textarea {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid #cfdcd4;
+  border-radius: 8px;
+  color: #203a32;
+  background: #fff;
+  font: inherit;
+  font-weight: 400;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.report-form textarea:focus {
+  border-color: #3a8373;
+  outline: 3px solid rgb(58 131 115 / 13%);
+}
+
+.report-form .form-error {
+  padding: 10px 12px;
+}
+
 .record {
   min-width: 0;
   padding: 18px;

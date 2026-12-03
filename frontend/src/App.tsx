@@ -3,6 +3,7 @@ import { AdminPage } from "./AdminPage";
 import { ApplicationForm } from "./ApplicationForm";
 import { EvaluatorPage } from "./EvaluatorPage";
 import { FundingPage } from "./FundingPage";
+import { MyGrantsPage } from "./MyGrantsPage";
 import { RPC_URL } from "./lib/chain";
 import { date, eth, relative } from "./lib/format";
 import { AppStatus, CallPhase, CRITERIA, GrantStatus, type GrantCall } from "./lib/types";
@@ -20,7 +21,7 @@ export function App() {
   const { data, loadError: error, refresh: reload, wallet, wrongNetwork, connect, switchNetwork } = useApp();
   const walletAddress = wallet.address;
   const route = useRoute();
-  const page = route === "/evaluator" || route === "/admin" || route === "/funding" ? route : "/";
+  const page = route === "/evaluator" || route === "/admin" || route === "/funding" || route === "/my-grants" ? route : "/";
   const [refreshing, setRefreshing] = useState(false);
   const [selectedCallId, setSelectedCallId] = useState<number | null>(null);
   const loading = refreshing || (!data && !error);
@@ -51,6 +52,7 @@ export function App() {
           <a href="#/evaluator" aria-current={page === "/evaluator" ? "page" : undefined}>Evaluator</a>
           <a href="#/admin" aria-current={page === "/admin" ? "page" : undefined}>Manager</a>
           <a href="#/funding" aria-current={page === "/funding" ? "page" : undefined}>Funding</a>
+          <a href="#/my-grants" aria-current={page === "/my-grants" ? "page" : undefined}>My grants</a>
         </nav>
         <div className="topbar-actions">
           {walletAddress ? (
@@ -105,6 +107,7 @@ export function App() {
       {page === "/evaluator" && <EvaluatorPage />}
       {page === "/admin" && <AdminPage />}
       {page === "/funding" && <FundingPage />}
+      {page === "/my-grants" && <MyGrantsPage />}
 
       {data && page === "/" && (
         <>
