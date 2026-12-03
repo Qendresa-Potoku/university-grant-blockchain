@@ -556,6 +556,28 @@ button:disabled {
     grid-template-columns: 1fr;
   }
 
+  .funding-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .award-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .award-submit,
+  .award-feedback {
+    grid-column: 1 / -1;
+  }
+
+  .grant-stage {
+    grid-template-columns: 1fr auto;
+  }
+
+  .grant-stage > :last-child {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+
   .call-card {
     padding: 18px;
   }
@@ -853,6 +875,80 @@ button:disabled {
 .record-list {
   display: grid;
   gap: 14px;
+}
+
+.funding-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.award-form {
+  display: grid;
+  grid-template-columns: minmax(150px, 1.5fr) repeat(3, minmax(90px, 1fr)) auto;
+  align-items: end;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.award-form label {
+  display: grid;
+  gap: 6px;
+  color: #304b41;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.award-form input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid #cfdcd4;
+  border-radius: 8px;
+  color: #203a32;
+  background: #fff;
+  font: inherit;
+}
+
+.award-form input:focus {
+  border-color: #3a8373;
+  outline: 3px solid rgb(58 131 115 / 13%);
+}
+
+.award-submit {
+  white-space: nowrap;
+}
+
+.award-feedback {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.grant-stage-list {
+  display: grid;
+  gap: 7px;
+  margin: 16px 0 12px;
+}
+
+.grant-stage {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f3f7f4;
+  color: #596c63;
+  font-size: 12px;
+}
+
+.grant-stage strong {
+  color: #21483e;
+}
+
+.grant-stage > :last-child {
+  text-align: right;
 }
 
 .record {
