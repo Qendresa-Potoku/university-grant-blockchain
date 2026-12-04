@@ -1,5 +1,5 @@
 /**
- * Client for the local content-addressed document store (see vite.config.ts).
+ * Client for the local content-addressed document store (see /backend).
  * Every document fetched is re-hashed in the browser and compared with the
  * sha256 hash recorded on-chain.
  */

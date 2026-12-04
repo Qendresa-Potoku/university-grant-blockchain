@@ -4,6 +4,7 @@ frontend/dist/
 offchain-storage/
 .env
 .env.*
+!.env.example
 # TypeScript build cache
 frontend/tsconfig.tsbuildinfo
 # project archive shared between contributors (never commit)
