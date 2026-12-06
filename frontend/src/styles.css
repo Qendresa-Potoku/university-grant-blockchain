@@ -184,6 +184,107 @@ button:disabled {
   font-size: 13px;
 }
 
+.audit-intro {
+  max-width: 620px;
+  margin: 10px 0 0;
+  color: #5f7069;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.audit-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.audit-results-heading {
+  margin-top: 30px;
+}
+
+.audit-results-heading h2 {
+  margin: 0;
+  color: #193d35;
+  font-size: 22px;
+}
+
+.audit-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.audit-event {
+  overflow: hidden;
+  border: 1px solid #dfe8e2;
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 4px 16px rgb(21 58 51 / 3%);
+}
+
+.audit-event-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+  border-bottom: 1px solid #edf1ee;
+}
+
+.audit-event-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.audit-event-title h3 {
+  margin: 0;
+  color: #193d35;
+  font-size: 16px;
+}
+
+.audit-event-meta {
+  margin: 8px 0 0;
+  color: #718078;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.audit-tx-hash {
+  flex: 0 0 auto;
+  padding: 6px 8px;
+  border-radius: 7px;
+  color: #355d51;
+  background: #edf5f0;
+  font-size: 12px;
+}
+
+.audit-arguments {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 13px 18px;
+  margin: 0;
+  padding: 16px 18px;
+}
+
+.audit-arguments dt {
+  color: #718078;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.audit-arguments dd {
+  margin: 5px 0 0;
+  color: #29473e;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
 .call-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1129,6 +1230,7 @@ button:disabled {
   .site-nav {
     order: 3;
     width: 100%;
+    flex-wrap: wrap;
   }
 
   .evaluator-layout {
@@ -1137,6 +1239,14 @@ button:disabled {
 }
 
 @media (max-width: 600px) {
+  .audit-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .audit-event-heading {
+    flex-direction: column;
+  }
+
   .application-form .score-field {
     grid-template-columns: minmax(0, 1fr) 28px;
   }

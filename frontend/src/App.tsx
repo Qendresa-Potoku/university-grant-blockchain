@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { AdminPage } from "./AdminPage";
+import { AuditLogPage } from "./AuditLogPage";
 import { ApplicationForm } from "./ApplicationForm";
 import { EvaluatorPage } from "./EvaluatorPage";
 import { FundingPage } from "./FundingPage";
@@ -21,7 +22,10 @@ export function App() {
   const { data, loadError: error, refresh: reload, wallet, wrongNetwork, connect, switchNetwork } = useApp();
   const walletAddress = wallet.address;
   const route = useRoute();
-  const page = route === "/evaluator" || route === "/admin" || route === "/funding" || route === "/my-grants" ? route : "/";
+  const page =
+    route === "/evaluator" || route === "/admin" || route === "/funding" || route === "/my-grants" || route === "/audit-log"
+      ? route
+      : "/";
   const [refreshing, setRefreshing] = useState(false);
   const [selectedCallId, setSelectedCallId] = useState<number | null>(null);
   const loading = refreshing || (!data && !error);
@@ -53,6 +57,7 @@ export function App() {
           <a href="#/admin" aria-current={page === "/admin" ? "page" : undefined}>Manager</a>
           <a href="#/funding" aria-current={page === "/funding" ? "page" : undefined}>Funding</a>
           <a href="#/my-grants" aria-current={page === "/my-grants" ? "page" : undefined}>My grants</a>
+          <a href="#/audit-log" aria-current={page === "/audit-log" ? "page" : undefined}>Audit log</a>
         </nav>
         <div className="topbar-actions">
           {walletAddress ? (
@@ -108,6 +113,7 @@ export function App() {
       {page === "/admin" && <AdminPage />}
       {page === "/funding" && <FundingPage />}
       {page === "/my-grants" && <MyGrantsPage />}
+      {page === "/audit-log" && <AuditLogPage />}
 
       {data && page === "/" && (
         <>
