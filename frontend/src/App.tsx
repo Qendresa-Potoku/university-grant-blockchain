@@ -4,6 +4,7 @@ import { AuditLogPage } from "./AuditLogPage";
 import { ApplicationForm } from "./ApplicationForm";
 import { EvaluatorPage } from "./EvaluatorPage";
 import { FundingPage } from "./FundingPage";
+import { GrantDetailsPage } from "./GrantDetailsPage";
 import { MyGrantsPage } from "./MyGrantsPage";
 import { RPC_URL } from "./lib/chain";
 import { date, eth, relative } from "./lib/format";
@@ -22,8 +23,15 @@ export function App() {
   const { data, loadError: error, refresh: reload, wallet, wrongNetwork, connect, switchNetwork } = useApp();
   const walletAddress = wallet.address;
   const route = useRoute();
+  const grantRoute = /^\/grant\/(\d+)$/.exec(route);
+  const grantId = grantRoute ? Number(grantRoute[1]) : null;
   const page =
-    route === "/evaluator" || route === "/admin" || route === "/funding" || route === "/my-grants" || route === "/audit-log"
+    route === "/evaluator" ||
+    route === "/admin" ||
+    route === "/funding" ||
+    route === "/my-grants" ||
+    route === "/audit-log" ||
+    grantId !== null
       ? route
       : "/";
   const [refreshing, setRefreshing] = useState(false);
@@ -114,6 +122,7 @@ export function App() {
       {page === "/funding" && <FundingPage />}
       {page === "/my-grants" && <MyGrantsPage />}
       {page === "/audit-log" && <AuditLogPage />}
+      {grantId !== null && <GrantDetailsPage id={grantId} />}
 
       {data && page === "/" && (
         <>

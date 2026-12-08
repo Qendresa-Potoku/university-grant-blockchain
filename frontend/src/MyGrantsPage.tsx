@@ -113,6 +113,7 @@ function RecipientGrant({ grant }: { grant: Grant }) {
           </div>
         ))}
       </div>
+      <a className="grant-details-link" href={`#/grant/${grant.id}`}>View grant details and history</a>
 
       {isActive && currentStage?.status === StageStatus.AwaitingReport && (
         <form className="report-form" onSubmit={(event) => void submitReport(event)}>

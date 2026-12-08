@@ -285,6 +285,54 @@ button:disabled {
   overflow-wrap: anywhere;
 }
 
+.grant-details-link {
+  display: inline-block;
+  margin-top: 12px;
+  color: #176455;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.grant-details-link:hover {
+  text-decoration: underline;
+}
+
+.grant-detail-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0 0 32px;
+}
+
+.grant-detail-section {
+  margin-bottom: 32px;
+}
+
+.grant-detail-section > .section-heading {
+  margin-bottom: 16px;
+}
+
+.grant-detail-section .section-heading h2 {
+  margin: 0;
+  color: #193d35;
+  font-size: 22px;
+}
+
+.grant-detail-stage {
+  grid-template-columns: minmax(130px, 1fr) minmax(100px, 0.6fr) minmax(130px, 1fr);
+}
+
+.grant-stage-meta,
+.grant-stage-hash {
+  grid-column: 1 / -1;
+  color: #718078;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.grant-stage-hash {
+  color: #355d51;
+}
+
 .call-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1245,6 +1293,14 @@ button:disabled {
 
   .audit-event-heading {
     flex-direction: column;
+  }
+
+  .grant-detail-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .grant-detail-stage {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .application-form .score-field {

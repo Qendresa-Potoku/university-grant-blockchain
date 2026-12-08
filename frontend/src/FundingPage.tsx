@@ -126,6 +126,7 @@ export function FundingPage() {
                     {eth(grant.released)} released · {eth(grant.amount - grant.released)} remaining · recipient{" "}
                     <span title={grant.recipient}>{grant.recipient.slice(0, 6)}…{grant.recipient.slice(-4)}</span>
                   </p>
+                  <a className="grant-details-link" href={`#/grant/${grant.id}`}>View grant details and history</a>
                 </article>
               );
             })}
