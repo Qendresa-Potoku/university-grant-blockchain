@@ -10,6 +10,7 @@
     "typecheck": "tsc"
   },
   "dependencies": {
+    "ethers": "6.17.0",
     "express": "4.22.3",
     "tsx": "4.23.15"
   },
@@ -17,5 +18,8 @@
     "@types/express": "4.17.21",
     "@types/node": "22.10.2",
     "typescript": "5.6.3"
+  },
+  "overrides": {
+    "ws": "8.23.2"
   }
 }

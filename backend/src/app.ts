@@ -1,7 +1,10 @@
-import express, { type ErrorRequestHandler } from "express";
+import express, { type ErrorRequestHandler, type RequestHandler } from "express";
+import { summarize } from "./dashboard.js";
 import type { DocumentStore } from "./documents.js";
+import type { EventIndexer } from "./indexer.js";
 
 export const MAX_DOCUMENT_BYTES = 200_000;
+export const MAX_EVENTS_PER_PAGE = 500;
 
 const DOCUMENT_ID = /^(?:0x)?([0-9a-f]{64})$/;
 
@@ -14,7 +17,18 @@ function isJson(content: Buffer) {
   }
 }
 
-export function createApp(documents: DocumentStore) {
+/** Reads an optional whole number from the query string; undefined means it is invalid. */
+function wholeNumber(value: unknown, fallback: number, max: number) {
+  if (value === undefined) return fallback;
+  if (typeof value !== "string" || !/^\d{1,9}$/.test(value)) return undefined;
+  const number = Number(value);
+  return number <= max ? number : undefined;
+}
+
+const isId = (value: unknown): value is string | undefined =>
+  value === undefined || (typeof value === "string" && /^[1-9]\d{0,77}$/.test(value));
+
+export function createApp(documents: DocumentStore, indexer: EventIndexer) {
   const app = express();
   app.disable("x-powered-by");
 
@@ -56,6 +70,38 @@ export function createApp(documents: DocumentStore) {
     } catch (error) {
       next(error);
     }
+  });
+
+  // Without this, an empty index would look like a chain with no activity.
+  const requireIndex: RequestHandler = (_req, res, next) => {
+    if (indexer.status.lastBlock === null) {
+      res.status(503).json({ error: "blockchain events are not indexed yet" });
+      return;
+    }
+    next();
+  };
+
+  app.get("/api/events", requireIndex, (req, res) => {
+    const { contract, name, applicationId, grantId } = req.query;
+    const limit = wholeNumber(req.query.limit, 50, MAX_EVENTS_PER_PAGE);
+    const offset = wholeNumber(req.query.offset, 0, Number.MAX_SAFE_INTEGER);
+    if (
+      (contract !== undefined && contract !== "Registry" && contract !== "Management") ||
+      (name !== undefined && typeof name !== "string") ||
+      !isId(applicationId) ||
+      !isId(grantId) ||
+      !limit ||
+      offset === undefined
+    ) {
+      res.status(400).json({ error: "invalid query" });
+      return;
+    }
+    const events = indexer.find({ contract, name, applicationId, grantId });
+    res.json({ total: events.length, events: events.slice(offset, offset + limit), index: indexer.status });
+  });
+
+  app.get("/api/dashboard", requireIndex, (_req, res) => {
+    res.json({ ...summarize(indexer), index: indexer.status });
   });
 
   app.use("/api", (_req, res) => {

@@ -8,6 +8,7 @@ import path from "node:path";
 import { after, before, describe, it } from "node:test";
 import { createApp, MAX_DOCUMENT_BYTES } from "../src/app.js";
 import { createFileStore } from "../src/documents.js";
+import { EventIndexer } from "../src/indexer.js";
 
 describe("documents API", () => {
   let directory: string;
@@ -16,7 +17,8 @@ describe("documents API", () => {
 
   before(async () => {
     directory = await mkdtemp(path.join(tmpdir(), "grant-documents-"));
-    server = createApp(createFileStore(directory)).listen(0, "127.0.0.1");
+    const indexer = new EventIndexer(() => Promise.reject(new Error("not used")));
+    server = createApp(createFileStore(directory), indexer).listen(0, "127.0.0.1");
     await new Promise((resolve) => server.once("listening", resolve));
     url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
   });
