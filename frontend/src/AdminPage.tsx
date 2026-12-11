@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { isAddress, type ContractTransactionResponse, type Signer } from "ethers";
+import { CreateCallForm } from "./CreateCallForm";
 import { CHAIN_ID, registryWith } from "./lib/chain";
 import { accountLabel, conflictReasonLabel, date, eth, phaseLabel, relative, sameAddr, score, shortAddr, statusLabel, weighted } from "./lib/format";
 import { AppStatus, CallPhase, ConflictStatus, type Application, type ChainData, type GrantCall, type Review } from "./lib/types";
@@ -21,6 +22,7 @@ export function AdminPage() {
   const { data, wallet, roles, wrongNetwork, connect, switchNetwork, runTx } = useApp();
   const [callId, setCallId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  const [creating, setCreating] = useState(false);
 
   if (!data) return null;
 
@@ -45,18 +47,25 @@ export function AdminPage() {
           <p className="eyebrow">Grant management</p>
           <h1 className="page-title">Selection</h1>
         </div>
-        {call && (
-          <label className="call-picker">
-            Grant call
-            <select value={call.id} onChange={(event) => setCallId(Number(event.target.value))}>
-              {data.calls.map((item) => (
-                <option key={item.id} value={item.id}>
-                  #{item.id} {item.title}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
+        <div className="heading-actions">
+          {call && (
+            <label className="call-picker">
+              Grant call
+              <select value={call.id} onChange={(event) => setCallId(Number(event.target.value))}>
+                {data.calls.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    #{item.id} {item.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {roles.isManager && !creating && (
+            <button type="button" className="form-button" disabled={blocked} onClick={() => setCreating(true)}>
+              New grant call
+            </button>
+          )}
+        </div>
       </div>
 
       {!wallet.address ? (
@@ -80,6 +89,17 @@ export function AdminPage() {
       )}
 
       <div className="workspace">
+        {creating && (
+          <CreateCallForm
+            chainTime={data.chainTime}
+            blocked={blocked}
+            onCreated={(id) => {
+              setCallId(id);
+              setCreating(false);
+            }}
+            onCancel={() => setCreating(false)}
+          />
+        )}
         {call ? (
           <CallSelection key={call.id} call={call} data={data} blocked={blocked} send={send} />
         ) : (

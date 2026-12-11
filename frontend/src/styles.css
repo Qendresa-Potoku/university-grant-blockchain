@@ -1329,3 +1329,62 @@ button:disabled {
     width: 100%;
   }
 }
+
+/* Grant call publishing and details */
+.heading-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: flex-end;
+  min-width: 0;
+  gap: 10px;
+}
+
+.weight-fields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.weight-fields legend {
+  margin-bottom: 10px;
+  padding: 0;
+  color: #304b41;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.call-text {
+  margin-top: 16px;
+  color: #425850;
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.call-text summary {
+  color: #176455;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.call-text ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+@media (max-width: 600px) {
+  .heading-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .weight-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

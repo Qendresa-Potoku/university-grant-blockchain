@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { AdminPage } from "./AdminPage";
 import { AuditLogPage } from "./AuditLogPage";
 import { ApplicationForm } from "./ApplicationForm";
+import { CallDetails } from "./CallDetails";
 import { EvaluatorPage } from "./EvaluatorPage";
 import { FundingPage } from "./FundingPage";
 import { GrantDetailsPage } from "./GrantDetailsPage";
@@ -270,6 +271,7 @@ function CallCard({
           <span key={CRITERIA[index]}>{CRITERIA[index]} {weight}%</span>
         ))}
       </div>
+      <CallDetails call={call} />
     </article>
   );
 }
