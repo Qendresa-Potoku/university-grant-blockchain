@@ -4,13 +4,7 @@ import { App } from "./App";
 import { AppProvider } from "./state/AppContext";
 import "./styles.css";
 
-const root = document.getElementById("root");
-
-if (!root) {
-  throw new Error("Missing root element");
-}
-
-createRoot(root).render(
+createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <AppProvider>
       <App />
