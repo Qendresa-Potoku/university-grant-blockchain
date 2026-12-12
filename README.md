@@ -3,7 +3,7 @@
 A grant-management demo built around two Solidity contracts, a React frontend, and an
 Express API. Grant applications and reports are stored as JSON documents off-chain; their
 SHA-256 hashes and URIs are recorded on-chain. The backend also indexes contract events for
-the application, grant, and audit-log views.
+the programme activity on the home page. Other pages read the contracts directly.
 
 ## Project structure
 

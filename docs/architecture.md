@@ -45,9 +45,9 @@ flowchart LR
   and the registry cannot move funds.
 - **Winners are calculated, not chosen.** `finalizeSelection` takes only the call id. It ranks
   the applications on-chain, and the manager cannot pass in a list of winners.
-- **The frontend does not depend on the index.** It reads contract state from the node, so the
-  backend cannot alter what users see about scores or payments. The index is a copy for
-  searching and totals.
+- **Important data does not come from the index.** Scores, payments and the audit log are read
+  from the node, so the backend cannot alter them. The index is a copy for searching and totals.
+  The frontend uses it only for the programme activity on the home page, and works without it.
 - **The contracts cannot be upgraded.** A new version needs a new deployment at a new address.
 
 ## Roles
