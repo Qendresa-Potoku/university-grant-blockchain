@@ -285,6 +285,42 @@ button:disabled {
   overflow-wrap: anywhere;
 }
 
+.application-detail-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: 32px;
+}
+
+.proposal-summary {
+  color: #29473e;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.proposal-description {
+  color: #43574f;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+.proposal-budget {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.proposal-budget li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid #e0e8e3;
+  border-radius: 9px;
+  background: #f8faf8;
+}
+
 .grant-details-link {
   display: inline-block;
   margin-top: 12px;
@@ -771,6 +807,7 @@ button:disabled {
 /* Navigation */
 .site-nav {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   margin-right: auto;
 }
@@ -1296,6 +1333,10 @@ button:disabled {
   }
 
   .grant-detail-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .application-detail-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
