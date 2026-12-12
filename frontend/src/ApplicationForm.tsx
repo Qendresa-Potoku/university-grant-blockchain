@@ -26,8 +26,14 @@ export function ApplicationForm({
   onSubmitted,
 }: ApplicationFormProps) {
   const [title, setTitle] = useState("");
+  const [applicantName, setApplicantName] = useState("");
+  const [position, setPosition] = useState("");
+  const [department, setDepartment] = useState("");
+  const [team, setTeam] = useState("");
   const [summary, setSummary] = useState("");
   const [description, setDescription] = useState("");
+  const [budget, setBudget] = useState("");
+  const [durationMonths, setDurationMonths] = useState("");
   const [requestedAmount, setRequestedAmount] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -70,6 +76,9 @@ export function ApplicationForm({
     }
 
     const cleanTitle = title.trim();
+    const cleanApplicantName = applicantName.trim();
+    const cleanPosition = position.trim();
+    const cleanDepartment = department.trim();
     const cleanSummary = summary.trim();
     const cleanDescription = description.trim();
     if (!cleanTitle || !cleanSummary || !cleanDescription) {
@@ -97,6 +106,42 @@ export function ApplicationForm({
       return;
     }
 
+    const budgetItems: { item: string; eth: number }[] = [];
+    for (const [index, line] of budget.split(/\r?\n/).entries()) {
+      const cleanLine = line.trim();
+      if (!cleanLine) continue;
+      const separator = cleanLine.lastIndexOf(":");
+      if (separator <= 0) {
+        setError(`Budget line ${index + 1} must use the format “Item: ETH amount”.`);
+        return;
+      }
+
+      const item = cleanLine.slice(0, separator).trim();
+      const amountText = cleanLine.slice(separator + 1).trim();
+      let parsedAmount: bigint;
+      try {
+        parsedAmount = parseEther(amountText);
+      } catch {
+        setError(`Enter a valid ETH amount for budget line ${index + 1}.`);
+        return;
+      }
+      const amountInEth = Number(amountText);
+      if (!item || parsedAmount <= 0n || !Number.isFinite(amountInEth)) {
+        setError(`Budget line ${index + 1} must have an item and a positive ETH amount.`);
+        return;
+      }
+      budgetItems.push({ item, eth: amountInEth });
+    }
+
+    let duration: number | undefined;
+    if (durationMonths.trim()) {
+      duration = Number(durationMonths.trim());
+      if (!Number.isInteger(duration) || duration <= 0) {
+        setError("Duration must be a positive whole number of months.");
+        return;
+      }
+    }
+
     setBusy(true);
     try {
       setSuccess(null);
@@ -104,8 +149,14 @@ export function ApplicationForm({
         type: "grant-application",
         callId: call.id,
         title: cleanTitle,
+        applicant: cleanApplicantName || undefined,
+        position: cleanPosition || undefined,
+        department: cleanDepartment || undefined,
+        team: team.split(/\r?\n/).map((member) => member.trim()).filter(Boolean),
         summary: cleanSummary,
         description: cleanDescription,
+        budget: budgetItems,
+        durationMonths: duration,
       };
 
       const storedDocument = await uploadDocument(document);
@@ -174,6 +225,18 @@ export function ApplicationForm({
             />
           </label>
           <label>
+            Applicant name <span>(stored off-chain)</span>
+            <input autoComplete="name" value={applicantName} onChange={(event) => setApplicantName(event.target.value)} />
+          </label>
+          <label>
+            Position
+            <input autoComplete="organization-title" value={position} onChange={(event) => setPosition(event.target.value)} />
+          </label>
+          <label>
+            Department
+            <input value={department} onChange={(event) => setDepartment(event.target.value)} />
+          </label>
+          <label>
             Requested amount (ETH)
             <input
               inputMode="decimal"
@@ -188,6 +251,10 @@ export function ApplicationForm({
             />
           </label>
           <label className="field-wide">
+            Team members <span>(one per line)</span>
+            <textarea rows={3} value={team} onChange={(event) => setTeam(event.target.value)} />
+          </label>
+          <label className="field-wide">
             Project summary <span>(stored off-chain)</span>
             <textarea required rows={3} value={summary} onChange={(event) => setSummary(event.target.value)} />
           </label>
@@ -195,10 +262,26 @@ export function ApplicationForm({
             Project description <span>(stored off-chain)</span>
             <textarea required rows={6} value={description} onChange={(event) => setDescription(event.target.value)} />
           </label>
+          <label className="field-wide">
+            Budget breakdown <span>(one item per line, for example “Equipment: 1.5”)</span>
+            <textarea rows={4} value={budget} onChange={(event) => setBudget(event.target.value)} />
+          </label>
+          <label>
+            Project duration (months)
+            <input
+              inputMode="numeric"
+              min="1"
+              step="1"
+              type="number"
+              value={durationMonths}
+              onChange={(event) => setDurationMonths(event.target.value)}
+            />
+          </label>
 
           <p className="privacy-note field-wide">
             Your title, wallet address, requested amount, document reference, and document hash are public on-chain.
-            The summary and description are stored off-chain and verified against their on-chain hash.
+            Proposal details are stored off-chain but are not access-controlled; anyone with the document reference
+            can retrieve them. Do not include information you do not want public.
           </p>
           {error && <p className="form-error field-wide" role="alert">{error}</p>}
           {success && <p className="form-success field-wide" role="status">{success}</p>}

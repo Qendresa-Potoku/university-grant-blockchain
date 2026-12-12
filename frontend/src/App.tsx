@@ -1,11 +1,8 @@
-import { useCallback, useState } from "react";
+import { lazy, Suspense, useCallback, useState } from "react";
 import { AdminPage } from "./AdminPage";
-import { AuditLogPage } from "./AuditLogPage";
-import { ApplicationForm } from "./ApplicationForm";
 import { CallDetails } from "./CallDetails";
 import { EvaluatorPage } from "./EvaluatorPage";
 import { FundingPage } from "./FundingPage";
-import { GrantDetailsPage } from "./GrantDetailsPage";
 import { MyGrantsPage } from "./MyGrantsPage";
 import { RPC_URL } from "./lib/chain";
 import { date, eth, relative } from "./lib/format";
@@ -13,6 +10,22 @@ import { AppStatus, CallPhase, CRITERIA, GrantStatus, type GrantCall } from "./l
 import { useApp } from "./state/AppContext";
 import { useRoute } from "./state/router";
 import { Toasts } from "./Toasts";
+
+const ApplicationDetailsPage = lazy(() =>
+  import("./ApplicationDetailsPage").then(({ ApplicationDetailsPage: page }) => ({ default: page })),
+);
+const AuditLogPage = lazy(() =>
+  import("./AuditLogPage").then(({ AuditLogPage: page }) => ({ default: page })),
+);
+const ApplicationForm = lazy(() =>
+  import("./ApplicationForm").then(({ ApplicationForm: form }) => ({ default: form })),
+);
+const GrantDetailsPage = lazy(() =>
+  import("./GrantDetailsPage").then(({ GrantDetailsPage: page }) => ({ default: page })),
+);
+const MyApplicationsPage = lazy(() =>
+  import("./MyApplicationsPage").then(({ MyApplicationsPage: page }) => ({ default: page })),
+);
 
 const phaseLabels: Record<CallPhase, string> = {
   [CallPhase.Open]: "Accepting applications",
@@ -26,13 +39,17 @@ export function App() {
   const route = useRoute();
   const grantRoute = /^\/grant\/(\d+)$/.exec(route);
   const grantId = grantRoute ? Number(grantRoute[1]) : null;
+  const applicationRoute = /^\/application\/(\d+)$/.exec(route);
+  const applicationId = applicationRoute ? Number(applicationRoute[1]) : null;
   const page =
     route === "/evaluator" ||
     route === "/admin" ||
     route === "/funding" ||
     route === "/my-grants" ||
     route === "/audit-log" ||
-    grantId !== null
+    route === "/my-applications" ||
+    grantId !== null ||
+    applicationId !== null
       ? route
       : "/";
   const [refreshing, setRefreshing] = useState(false);
@@ -66,6 +83,7 @@ export function App() {
           <a href="#/admin" aria-current={page === "/admin" ? "page" : undefined}>Manager</a>
           <a href="#/funding" aria-current={page === "/funding" ? "page" : undefined}>Funding</a>
           <a href="#/my-grants" aria-current={page === "/my-grants" ? "page" : undefined}>My grants</a>
+          <a href="#/my-applications" aria-current={page === "/my-applications" ? "page" : undefined}>My applications</a>
           <a href="#/audit-log" aria-current={page === "/audit-log" ? "page" : undefined}>Audit log</a>
         </nav>
         <div className="topbar-actions">
@@ -122,8 +140,22 @@ export function App() {
       {page === "/admin" && <AdminPage />}
       {page === "/funding" && <FundingPage />}
       {page === "/my-grants" && <MyGrantsPage />}
-      {page === "/audit-log" && <AuditLogPage />}
-      {grantId !== null && <GrantDetailsPage id={grantId} />}
+      {page === "/audit-log" && (
+        <Suspense fallback={<p className="message" role="status">Loading audit log…</p>}>
+          <AuditLogPage />
+        </Suspense>
+      )}
+      {grantId !== null && (
+        <Suspense fallback={<p className="message" role="status">Loading grant details…</p>}>
+          <GrantDetailsPage id={grantId} />
+        </Suspense>
+      )}
+      {(page === "/my-applications" || applicationId !== null) && (
+        <Suspense fallback={<p className="message" role="status">Loading applicant workspace…</p>}>
+          {page === "/my-applications" && <MyApplicationsPage />}
+          {applicationId !== null && <ApplicationDetailsPage id={applicationId} />}
+        </Suspense>
+      )}
 
       {data && page === "/" && (
         <>
@@ -167,20 +199,22 @@ export function App() {
           </section>
 
           {selectedCall && (
-            <ApplicationForm
-              call={selectedCall}
-              now={data.chainTime}
-              walletAddress={walletAddress}
-              walletChainId={wallet.chainId}
-              alreadyApplied={data.applications.some(
-                (application) =>
-                  application.callId === selectedCall.id &&
-                  application.applicant.toLowerCase() === walletAddress?.toLowerCase(),
-              )}
-              onConnect={connect}
-              onSwitchNetwork={switchNetwork}
-              onSubmitted={refresh}
-            />
+            <Suspense fallback={<p className="message" role="status">Loading application form…</p>}>
+              <ApplicationForm
+                call={selectedCall}
+                now={data.chainTime}
+                walletAddress={walletAddress}
+                walletChainId={wallet.chainId}
+                alreadyApplied={data.applications.some(
+                  (application) =>
+                    application.callId === selectedCall.id &&
+                    application.applicant.toLowerCase() === walletAddress?.toLowerCase(),
+                )}
+                onConnect={connect}
+                onSwitchNetwork={switchNetwork}
+                onSubmitted={refresh}
+              />
+            </Suspense>
           )}
         </>
       )}

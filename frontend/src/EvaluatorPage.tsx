@@ -184,6 +184,7 @@ interface ProposalDocument {
   description?: string;
   team?: string[];
   budget?: { item: string; eth: number }[];
+  durationMonths?: number;
 }
 
 function Proposal({ application, call }: { application: Application; call: GrantCall }) {
@@ -246,6 +247,7 @@ function Proposal({ application, call }: { application: Application; call: Grant
                 ))}
               </ul>
             )}
+            {proposal.durationMonths && <p>Duration: {proposal.durationMonths} months</p>}
           </>
         )}
       </div>
