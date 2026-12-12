@@ -3,7 +3,7 @@
  *
  * Only the title, requested amount and a sha256 hash/URI of each document go
  * on-chain. The full JSON documents below are written to the off-chain
- * document store (see frontend/vite.config.ts and scripts/offchain-store.ts).
+ * document store (see /backend and scripts/offchain-store.ts).
  */
 
 export const CRITERIA = [

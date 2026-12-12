@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 /**
  * Content-addressed off-chain document store used for the local demo.
  * Documents are stored as `<sha256>.json` in /offchain-storage at the repo root;
- * the frontend dev server exposes the same folder at /api/documents.
+ * the Express API in /backend serves the same folder at /api/documents.
  * In production this would be IPFS or a university document repository:
  * only the URI and the sha256 hash are stored on-chain.
  */
