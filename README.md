@@ -90,3 +90,10 @@ The individual project scripts are also available from their respective director
   other machines without adding access control.
 - Documents are not private: anyone who can reach the API can retrieve a document by its
   hash. The on-chain hash verifies document contents; it does not provide access control.
+
+## Libraries and external help
+
+- **Libraries:** OpenZeppelin Contracts, Hardhat, viem, ethers.js, React, Vite and Express.
+- **AI assistance:** Olta Pllana's contributions (smart contracts, contract tests, backend,
+  evaluator and manager pages, and technical documentation) were written with the help of
+  Claude by Anthropic. See the [contribution statement](./docs/contributions/olta-pllana.md).
