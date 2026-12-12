@@ -29,11 +29,16 @@ Isha përgjegjëse për përzgjedhjen e fituesve, nga hapja e thirrjes deri te r
 
 Hapja e thirrjes → caktimi i vlerësuesve → deklarimi i konfliktit → pikëzimi → zgjedhja e fituesve.
 
+## Çka bëra vetë
+
+- **Kërkesat:** dhashë kërkesat mbi të cilat u ndërtua pjesa ime: rolet, katër kriteret me peshat 30/25/25/20, rregullat për konfliktin e interesit dhe pagesat në tri faza (40/30/30).
+- **Planifikimi:** e krahasova projektin me udhëzuesin e lëndës, gjeta çka mungonte dhe vendosa radhën e punëve.
+- **Bashkëpunimi:** koordinova me Qendresën ndarjen e pjesëve, dhe vendosa që faqet e mia të përshtaten me dizajnin e saj.
+- **GitHub:** kalova punën në branches dhe Pull Requests, dhe hapa e bashkova PR-të #1, #4 dhe #5.
+
 ## Ndihma e jashtme
 
 Kodi, testet dhe dokumentimi në tabelën më lart u shkruan me ndihmën e Claude (Anthropic), një asistent AI, sipas kërkesave të mia. Edhe kjo deklaratë u përgatit si draft me të.
-
-**Çka bëra vetë:** Vendosa cilat pjesë do t'i merrja përsipër dhe radhën e tyre, i drejtova kërkesat për secilën, dhe hapa e bashkova PR-të #1, #4 dhe #5.
 
 **Libraritë kryesore:** OpenZeppelin Contracts, Hardhat, viem, ethers.js, React, Vite, Express.
 
