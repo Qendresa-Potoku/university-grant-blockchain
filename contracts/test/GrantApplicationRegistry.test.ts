@@ -222,7 +222,31 @@ describe("GrantApplicationRegistry", () => {
       );
     });
 
-    it("prevents assigning an applicant to evaluate their own application or a non-evaluator", async () => {
+    it("an evaluator can never evaluate their own application", async () => {
+      const { registry, applicants, deadline } = await networkHelpers.loadFixture(deployedFixture);
+      const [both, other] = applicants;
+      for (const applicant of [both, other]) {
+        await registry.write.submitApplication([1n, "T", "u", docHash("a"), 1n], { account: applicant.account });
+      }
+      // The applicant joins the committee after applying, so this is not stopped at submission.
+      await registry.write.registerEvaluator([both.account.address]);
+
+      await viem.assertions.revertWith(
+        registry.write.assignEvaluator([1n, both.account.address]),
+        "Applicant cannot evaluate own application",
+      );
+      await registry.write.assignEvaluator([2n, both.account.address]);
+
+      await networkHelpers.time.increaseTo(deadline);
+      await registry.write.closeSubmissions([1n]);
+      await viem.assertions.revertWith(
+        registry.write.submitEvaluation([1n, GOOD_SCORES, "My own project"], { account: both.account }),
+        "Not assigned to this application",
+      );
+      assert.equal((await registry.read.getApplication([1n])).evaluationCount, 0);
+    });
+
+    it("only registered evaluators can be assigned", async () => {
       const { registry, applicants, outsider } = await networkHelpers.loadFixture(deployedFixture);
       await registry.write.submitApplication([1n, "T", "u", docHash("a"), 1n], { account: applicants[0].account });
       await viem.assertions.revertWith(

@@ -1,7 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { getAddress, parseEther } from "viem";
+import { getAddress, parseEther, toFunctionSelector } from "viem";
 import {
+  deployedFixture,
   docHash,
   finalizedFixture,
   grantsApprovedFixture,
@@ -13,6 +14,26 @@ const Stage = { Locked: 0, AwaitingReport: 1, ReportSubmitted: 2, Approved: 3, R
 const GrantStatus = { None: 0, Active: 1, Completed: 2 };
 const STAGES = [4000, 3000, 3000];
 const TEN = parseEther("10");
+const Behaviour = { Accept: 0, Reject: 1, Reenter: 2 };
+
+/** A contract wins a 10 ETH grant and its first stage is ready to be paid. */
+async function hostileGranteeFixture() {
+  const ctx = await deployedFixture();
+  const { registry, management, evaluators, deadline } = ctx;
+  const grantee = await viem.deployContract("HostileGrantee");
+  await grantee.write.submitTo([registry.address, 1n, docHash("hostile"), TEN]);
+  const committee = evaluators.slice(0, 2);
+  for (const { account } of committee) await registry.write.assignEvaluator([1n, account.address]);
+  await networkHelpers.time.increaseTo(deadline);
+  await registry.write.closeSubmissions([1n]);
+  for (const { account } of committee) {
+    await registry.write.declareNoConflict([1n], { account });
+    await registry.write.submitEvaluation([1n, [9, 9, 9, 9], "Good"], { account });
+  }
+  await registry.write.finalizeSelection([1n]);
+  await management.write.approveGrant([1n, TEN, STAGES]);
+  return { ...ctx, grantee };
+}
 
 describe("GrantManagement", () => {
   // ----------------------------------------------------------------------------
@@ -185,6 +206,34 @@ describe("GrantManagement", () => {
       const s = (await management.read.getStages([1n]))[1];
       assert.equal(s.status, Stage.AwaitingReport);
       assert.equal(s.rejectionReason, "Missing financial annex");
+    });
+
+    it("a grantee cannot re-enter releaseStage to be paid twice", async () => {
+      const { management, publicClient, grantee } = await networkHelpers.loadFixture(hostileGranteeFixture);
+      // Worst case: the attacker also holds the treasurer role, so access control does not stop it.
+      await management.write.grantRole([await management.read.TREASURER_ROLE(), grantee.address]);
+      await grantee.write.setBehaviour([Behaviour.Reenter]);
+
+      await management.write.releaseStage([1n, 0n]);
+
+      assert.equal(await grantee.read.attempts(), 1n);
+      assert.equal(await grantee.read.reentryError(), toFunctionSelector("ReentrancyGuardReentrantCall()"));
+      assert.equal(await publicClient.getBalance({ address: grantee.address }), parseEther("4"));
+      assert.equal((await management.read.getGrant([1n])).released, parseEther("4"));
+      assert.equal(await management.read.totalCommitted(), parseEther("6"));
+    });
+
+    it("a failed transfer changes nothing and the stage can be paid later", async () => {
+      const { management, publicClient, grantee } = await networkHelpers.loadFixture(hostileGranteeFixture);
+      await grantee.write.setBehaviour([Behaviour.Reject]);
+      await viem.assertions.revertWith(management.write.releaseStage([1n, 0n]), "Transfer failed");
+      assert.equal((await management.read.getGrant([1n])).released, 0n);
+      assert.equal((await management.read.getStages([1n]))[0].status, Stage.Approved);
+      assert.equal(await management.read.totalCommitted(), TEN);
+
+      await grantee.write.setBehaviour([Behaviour.Accept]);
+      await management.write.releaseStage([1n, 0n]);
+      assert.equal(await publicClient.getBalance({ address: grantee.address }), parseEther("4"));
     });
 
     it("separation of duties: a grant manager without the treasurer role cannot pay", async () => {
