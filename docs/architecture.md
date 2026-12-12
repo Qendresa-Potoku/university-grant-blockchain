@@ -212,10 +212,11 @@ conflict declarations are stored per application and evaluator, so there is at m
 The browser hashes a document again whenever it loads one and compares the result with the hash
 on-chain. This detects changes, but it does not keep the document available or private.
 
+The app supports treasury funding, grant approval, report review, and staged disbursement.
+Grant managers handle treasury and grant actions, while applicants submit progress reports.
+
 ## Current limitations
 
-- Reviewing reports, releasing stages and funding the treasury work in the contract and the seed
-  script, but have no screen in the app yet.
 - Documents are stored by the backend on one machine, not on IPFS.
 - The event index is kept in memory and rebuilt when the backend starts.
 

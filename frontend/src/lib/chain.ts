@@ -1,5 +1,9 @@
 import { BrowserProvider, Contract, JsonRpcProvider, type Signer } from "ethers";
-import deployment from "../config/deployment.json";
+import localDeployment from "../config/deployment.json";
+import sepoliaDeployment from "../config/deployment.sepolia.json";
+
+const isSepolia = import.meta.env.MODE === "sepolia";
+const deployment = isSepolia ? sepoliaDeployment : localDeployment;
 
 export const CHAIN_ID = deployment.chainId as number;
 export const RPC_URL = deployment.rpcUrl as string;
@@ -7,8 +11,10 @@ export const DEPLOYMENT_BLOCK = deployment.deploymentBlock as number;
 export const REGISTRY_ADDRESS = deployment.registry.address as string;
 export const MANAGEMENT_ADDRESS = deployment.management.address as string;
 export const DEMO_ACCOUNTS = deployment.accounts as { role: string; label: string; address: string }[];
+export const IS_LOCAL_NETWORK = !isSepolia;
+export const NETWORK_NAME = isSepolia ? "Ethereum Sepolia" : "Hardhat local";
 
-/** Read-only provider talking directly to the local node (works without a wallet). */
+/** Read-only provider talking directly to the configured network (works without a wallet). */
 export const readProvider = new JsonRpcProvider(RPC_URL, CHAIN_ID, { staticNetwork: true, pollingInterval: 1000 });
 
 export const registryRead = new Contract(REGISTRY_ADDRESS, deployment.registry.abi, readProvider);
@@ -40,8 +46,8 @@ export function browserProvider() {
   return new BrowserProvider(window.ethereum as any);
 }
 
-/** Asks MetaMask to switch to (or add) the local Hardhat network. */
-export async function switchToLocalNetwork() {
+/** Asks MetaMask to switch to (or add) the configured network. */
+export async function switchToConfiguredNetwork() {
   const hexId = "0x" + CHAIN_ID.toString(16);
   try {
     await window.ethereum!.request({ method: "wallet_switchEthereumChain", params: [{ chainId: hexId }] });
@@ -52,8 +58,10 @@ export async function switchToLocalNetwork() {
         params: [
           {
             chainId: hexId,
-            chainName: "Hardhat Local (University Grants)",
-            nativeCurrency: { name: "Test Ether", symbol: "ETH", decimals: 18 },
+            chainName: isSepolia ? "Ethereum Sepolia" : "Hardhat Local (University Grants)",
+            nativeCurrency: isSepolia
+              ? { name: "Sepolia Ether", symbol: "ETH", decimals: 18 }
+              : { name: "Test Ether", symbol: "ETH", decimals: 18 },
             rpcUrls: [RPC_URL],
           },
         ],

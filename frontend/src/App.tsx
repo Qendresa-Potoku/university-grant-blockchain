@@ -1,7 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Layout } from "./components/Layout";
 import { Notice } from "./components/ui";
-import { RPC_URL } from "./lib/chain";
+import { NETWORK_NAME } from "./lib/chain";
 import { PublicDashboard } from "./pages/PublicDashboard";
 import { useApp } from "./state/AppContext";
 import { useRoute } from "./state/router";
@@ -26,8 +26,8 @@ export function App() {
   if (loadError && !data) {
     page = (
       <Notice tone="danger">
-        <strong>Cannot read the blockchain.</strong> Is the local node running at <code>{RPC_URL}</code> and were the
-        contracts deployed with the seed script? <br />
+        <strong>Cannot read the blockchain.</strong> Check the {NETWORK_NAME} deployment profile and RPC configuration.
+        <br />
         <span className="small">{loadError}</span>
       </Notice>
     );
