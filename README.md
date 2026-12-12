@@ -10,6 +10,7 @@ the application, grant, and audit-log views.
 - `contracts/` — Hardhat project with `GrantApplicationRegistry` and `GrantManagement`.
 - `backend/` — Express document API and blockchain event indexer.
 - `frontend/` — React and Vite application.
+- `docs/` — [architecture and data model](./docs/architecture.md), and [risk analysis](./docs/risk-analysis.md).
 - `offchain-storage/` — generated local demo documents; this directory is gitignored.
 
 ## Requirements
