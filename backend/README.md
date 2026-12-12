@@ -35,6 +35,14 @@ port, also set `BACKEND_URL` when starting the frontend.
 
 Integers in events are returned as strings, and amounts are in wei.
 
+## Sepolia
+
+The backend can index the deployed Sepolia contracts by setting
+`DEPLOYMENT_FILE=../frontend/src/config/deployment.sepolia.json` in the ignored
+`backend/.env`. The profile starts indexing at block `12322785`. Leave `RPC_URL`
+empty to use its credential-free public endpoint, or set a provider URL only in
+`backend/.env`; never put authenticated RPC credentials in frontend configuration.
+
 ## How the index works
 
 The indexer checks for new blocks every 2 seconds, starting from the block where the contracts

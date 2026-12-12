@@ -9,8 +9,9 @@
     "dev": "npm run dev --prefix frontend",
     "build": "npm run build --prefix contracts && npm run build --prefix frontend",
     "typecheck": "npm run typecheck --prefix contracts && npm run typecheck --prefix backend && npm run typecheck --prefix frontend",
-    "test": "npm run test:contracts && npm run test:backend",
+    "test": "npm run test:contracts && npm run test:backend && npm run test:frontend",
     "test:contracts": "npm run test --prefix contracts",
-    "test:backend": "npm run test --prefix backend"
+    "test:backend": "npm run test --prefix backend",
+    "test:frontend": "npm run test --prefix frontend"
   }
 }

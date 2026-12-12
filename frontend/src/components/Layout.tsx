@@ -1,5 +1,13 @@
 import { useState, type ReactNode } from "react";
-import { CHAIN_ID, DEMO_ACCOUNTS, MANAGEMENT_ADDRESS, REGISTRY_ADDRESS, hasWallet } from "../lib/chain";
+import {
+  CHAIN_ID,
+  DEMO_ACCOUNTS,
+  IS_LOCAL_NETWORK,
+  MANAGEMENT_ADDRESS,
+  NETWORK_NAME,
+  REGISTRY_ADDRESS,
+  hasWallet,
+} from "../lib/chain";
 import { accountLabel, date, shortAddr } from "../lib/format";
 import { useApp } from "../state/AppContext";
 import { go } from "../state/router";
@@ -44,16 +52,18 @@ export function Layout({ route, children }: { route: string; children: ReactNode
           <div title={MANAGEMENT_ADDRESS}>
             Management <code>{shortAddr(MANAGEMENT_ADDRESS)}</code>
           </div>
-          <button className="link-btn" onClick={() => setShowAccounts(true)}>
-            Demo accounts & roles →
-          </button>
+          {IS_LOCAL_NETWORK && (
+            <button className="link-btn" onClick={() => setShowAccounts(true)}>
+              Demo accounts & roles →
+            </button>
+          )}
         </div>
       </aside>
 
       <div className="main">
         <header className="topbar">
           <div className="chain-status small">
-            <span className="dot dot-live" /> Hardhat local · chain {CHAIN_ID}
+            <span className="dot dot-live" /> {NETWORK_NAME} · chain {CHAIN_ID}
             {data && (
               <>
                 <span className="sep">|</span> block #{data.blockNumber}
@@ -97,7 +107,7 @@ export function Layout({ route, children }: { route: string; children: ReactNode
         <main className="content">{children}</main>
       </div>
 
-      <Modal open={showAccounts} title="Local demo accounts" onClose={() => setShowAccounts(false)}>
+      <Modal open={IS_LOCAL_NETWORK && showAccounts} title="Local demo accounts" onClose={() => setShowAccounts(false)}>
         <p className="muted small">
           These are Hardhat development accounts with test ETH. Use them only on the local network; never use their keys
           on a live network.
