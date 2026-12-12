@@ -1,0 +1,16 @@
+{
+  "name": "university-grant-blockchain",
+  "private": true,
+  "scripts": {
+    "setup": "npm install --prefix contracts && npm install --prefix backend && npm install --prefix frontend",
+    "chain": "npm run node --prefix contracts",
+    "seed": "npm run seed --prefix contracts",
+    "backend": "npm run dev --prefix backend",
+    "dev": "npm run dev --prefix frontend",
+    "build": "npm run build --prefix contracts && npm run build --prefix frontend",
+    "typecheck": "npm run typecheck --prefix contracts && npm run typecheck --prefix backend && npm run typecheck --prefix frontend",
+    "test": "npm run test:contracts && npm run test:backend",
+    "test:contracts": "npm run test --prefix contracts",
+    "test:backend": "npm run test --prefix backend"
+  }
+}
