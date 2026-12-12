@@ -1429,3 +1429,70 @@ button:disabled {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Programme activity */
+.activity-notice {
+  margin-bottom: 14px;
+}
+
+.activity-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 18px;
+  margin: 0;
+  padding: 20px 23px;
+  border: 1px solid #dfe8e2;
+  border-radius: 15px 15px 0 0;
+  background: white;
+}
+
+.activity-totals:last-child {
+  border-radius: 15px;
+}
+
+.activity-totals dt {
+  color: #6b7973;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.activity-totals dd {
+  margin: 6px 0 0;
+  color: #174b40;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.activity-list {
+  margin: 0;
+  padding: 4px 23px;
+  border: 1px solid #dfe8e2;
+  border-top: 0;
+  border-radius: 0 0 15px 15px;
+  background: white;
+  list-style: none;
+}
+
+.activity-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 12px 0;
+  color: #304b41;
+  font-size: 14px;
+}
+
+.activity-list li + li {
+  border-top: 1px solid #edf1ee;
+}
+
+.activity-list a {
+  color: #176455;
+  font-weight: 600;
+}
+
+.activity-list time {
+  color: #6b7973;
+  font-size: 13px;
+}

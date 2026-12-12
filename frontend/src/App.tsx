@@ -7,6 +7,7 @@ import { MyGrantsPage } from "./MyGrantsPage";
 import { RPC_URL } from "./lib/chain";
 import { date, eth, relative } from "./lib/format";
 import { AppStatus, CallPhase, CRITERIA, GrantStatus, type GrantCall } from "./lib/types";
+import { ProgrammeActivity } from "./ProgrammeActivity";
 import { useApp } from "./state/AppContext";
 import { useRoute } from "./state/router";
 import { Toasts } from "./Toasts";
@@ -216,6 +217,8 @@ export function App() {
               />
             </Suspense>
           )}
+
+          <ProgrammeActivity />
         </>
       )}
 
