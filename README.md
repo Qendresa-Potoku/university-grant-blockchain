@@ -85,14 +85,14 @@ The individual project scripts are also available from their respective director
 
 ## Automated testing
 
-The complete automated test suite contains 64 passing tests:
+The complete automated test suite contains 67 passing tests:
 
 | Component | Passing tests |
 |---|---:|
 | Smart contracts | 45 |
 | Backend | 16 |
-| Frontend | 3 |
-| **Total** | **64** |
+| Frontend | 6 |
+| **Total** | **67** |
 
 The tests cover application submission, role-based access control, conflict of
 interest, weighted evaluation, winner selection, staged disbursements,

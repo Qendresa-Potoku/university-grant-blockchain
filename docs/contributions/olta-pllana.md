@@ -18,6 +18,7 @@ Isha përgjegjëse për smart kontratat e plota dhe testet e tyre, backend-in, l
 | Lidhja e faqes me kontratat dhe MetaMask | `frontend/src/lib/`, `state/AppContext.tsx` | [9604b0a](https://github.com/Qendresa-Potoku/university-grant-blockchain/commit/9604b0a), [bee693d](https://github.com/Qendresa-Potoku/university-grant-blockchain/commit/bee693d) |
 | Faqja e vlerësuesit: konflikti i interesit dhe pikët | `pages/EvaluatorPage.tsx` | [7479244](https://github.com/Qendresa-Potoku/university-grant-blockchain/commit/7479244) |
 | Faqja e menaxherit: thirrjet, vlerësuesit, fituesit | `pages/AdminPage.tsx` | [5e426a5](https://github.com/Qendresa-Potoku/university-grant-blockchain/commit/5e426a5), [f4a4e5c](https://github.com/Qendresa-Potoku/university-grant-blockchain/commit/f4a4e5c) |
+| Faqet sipas rolit: secila llogari i sheh në meny vetëm faqet e veta | `frontend/src/state/access.ts`, `App.tsx`, `components/Layout.tsx` | [access.test.ts](../../frontend/test/access.test.ts) |
 | Backend-i për dokumentet off-chain | `backend/src/app.ts`, `documents.ts` | [PR #1](https://github.com/Qendresa-Potoku/university-grant-blockchain/pull/1) |
 | Indeksimi i eventeve dhe API-ja | `backend/src/indexer.ts`, `dashboard.ts` | [0e211f3](https://github.com/Qendresa-Potoku/university-grant-blockchain/commit/0e211f3) |
 | Arkitektura, modeli i të dhënave dhe analiza e rreziqeve | `docs/architecture.md`, `docs/risk-analysis.md` | [PR #4](https://github.com/Qendresa-Potoku/university-grant-blockchain/pull/4) |
@@ -29,6 +30,7 @@ Isha përgjegjëse për smart kontratat e plota dhe testet e tyre, backend-in, l
 
 - **45 teste të kontratave:** rolet dhe tentimet e paautorizuara, afatet, konflikti i interesit, pikëzimi, zgjedhja e fituesve, pagesat dhe sulmi reentrancy.
 - **16 teste të backend-it:** ruajtja e dokumenteve, hash-et, indeksimi i eventeve dhe rinisja e blockchain-it.
+- **3 teste të frontend-it për faqet sipas rolit:** pa wallet nuk shfaqet asnjë faqe e roleve, secili rol e sheh vetëm faqen e vet, dhe aplikanti që bëhet vlerësues e ruan faqen e aplikantit.
 - **Tri kriteret e pranimit të projektit 13** janë të mbuluara me teste: vlerësuesi nuk vlerëson aplikimin e vet, aplikimet pas afatit refuzohen, dhe paguhen vetëm fituesit e aprovuar.
 
 ## Rrjedha që do ta demonstroj
@@ -45,7 +47,7 @@ Do të tregoj edhe si e zbulon aplikacioni një dokument të ndryshuar, dhe si i
 - **Ndërfaqja:** zhvillova prototipin e faqeve për vlerësuesin dhe menaxherin, si dhe funksionalitetet për komunikimin me smart kontratat.
 - **Testimi:** përgatita teste për smart kontratat dhe backend-in, duke verifikuar funksionalitetet dhe rastet e mundshme të keqpërdorimit.
 - **Dokumentimi:** përgatita dokumentimin e arkitekturës së sistemit, modelit të të dhënave, rasteve të përdorimit dhe analizës së rreziqeve.
-- **Kërkesat dhe planifikimi:** dhashë kërkesat për rolet, kriteret me peshat 30/25/25/20, konfliktin e interesit dhe pagesat në tri faza (40/30/30), dhe vendosa radhën e punëve të mia.
+- **Kërkesat dhe planifikimi:** dhashë kërkesat për rolet, kriteret me peshat 30/25/25/20, konfliktin e interesit, pagesat në tri faza (40/30/30) dhe shfaqjen e faqeve sipas rolit, dhe vendosa radhën e punëve të mia.
 - **Prova:** e provova aplikacionin me MetaMask.
 - **Bashkëpunimi:** koordinova me Qendresën ndarjen e përgjegjësive, integrimin e pjesëve të zhvilluara dhe bashkimin e ndryshimeve në repository.
 - **GitHub:** menaxhova ndryshimet përmes Pull Request-ave, duke kontribuar në PR-të #1, #4, #5, #6 dhe #7.
