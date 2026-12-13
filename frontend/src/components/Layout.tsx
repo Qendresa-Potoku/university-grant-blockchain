@@ -9,20 +9,21 @@ import {
   hasWallet,
 } from "../lib/chain";
 import { accountLabel, date, shortAddr } from "../lib/format";
+import type { RolePage } from "../state/access";
 import { useApp } from "../state/AppContext";
 import { go } from "../state/router";
 import { Badge, Modal, Toasts } from "./ui";
 
-const NAV = [
+const NAV: { path: string; label: string; icon: string; page?: RolePage }[] = [
   { path: "/", label: "Public dashboard", icon: "◎" },
-  { path: "/admin", label: "Administrator", icon: "⚙" },
-  { path: "/applicant", label: "Applicant", icon: "✎" },
-  { path: "/evaluator", label: "Evaluator", icon: "☑" },
+  { path: "/admin", label: "Administrator", icon: "⚙", page: "admin" },
+  { path: "/applicant", label: "Applicant", icon: "✎", page: "applicant" },
+  { path: "/evaluator", label: "Evaluator", icon: "☑", page: "evaluator" },
   { path: "/audit", label: "Audit log", icon: "⛓" },
 ];
 
 export function Layout({ route, children }: { route: string; children: ReactNode }) {
-  const { wallet, roles, connect, wrongNetwork, switchNetwork, data } = useApp();
+  const { wallet, roles, rolesLoading, access, connect, wrongNetwork, switchNetwork, data } = useApp();
   const [showAccounts, setShowAccounts] = useState(false);
   const base = "/" + (route.split("/")[1] ?? "");
 
@@ -37,7 +38,7 @@ export function Layout({ route, children }: { route: string; children: ReactNode
           </div>
         </div>
         <nav className="nav">
-          {NAV.map((n) => (
+          {NAV.filter((n) => !n.page || access[n.page]).map((n) => (
             <a key={n.path} href={`#${n.path}`} className={`nav-item ${base === n.path ? "active" : ""}`}>
               <span className="nav-icon">{n.icon}</span>
               {n.label}
@@ -78,7 +79,7 @@ export function Layout({ route, children }: { route: string; children: ReactNode
                 {roles.isManager && <Badge tone="info">Grant manager</Badge>}
                 {roles.isTreasurer && <Badge tone="purple">Treasurer</Badge>}
                 {roles.isEvaluator && <Badge tone="success">Evaluator</Badge>}
-                {!roles.isManager && !roles.isEvaluator && <Badge tone="neutral">Applicant</Badge>}
+                {access.applicant && !rolesLoading && <Badge tone="neutral">Applicant</Badge>}
               </div>
             )}
             {!hasWallet() ? (

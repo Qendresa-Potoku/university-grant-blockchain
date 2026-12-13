@@ -3,6 +3,7 @@ import { Layout } from "./components/Layout";
 import { Notice } from "./components/ui";
 import { NETWORK_NAME } from "./lib/chain";
 import { PublicDashboard } from "./pages/PublicDashboard";
+import { isRolePage } from "./state/access";
 import { useApp } from "./state/AppContext";
 import { useRoute } from "./state/router";
 
@@ -19,7 +20,7 @@ const GrantDetailsPage = lazy(() =>
 
 export function App() {
   const route = useRoute();
-  const { data, loadError } = useApp();
+  const { data, loadError, wallet, rolesLoading, access, connect } = useApp();
   const [, section, param] = route.split("/");
 
   let page;
@@ -33,6 +34,22 @@ export function App() {
     );
   } else if (!data) {
     page = <div className="loading">Reading contract state from the blockchain…</div>;
+  } else if (isRolePage(section) && rolesLoading) {
+    page = <div className="loading">Checking the roles of this account…</div>;
+  } else if (isRolePage(section) && !access[section]) {
+    page = wallet.address ? (
+      <Notice tone="warning">
+        <strong>This page is not available for the connected account.</strong> Choose a page from the menu, or switch to
+        another account in your wallet.
+      </Notice>
+    ) : (
+      <Notice>
+        Connect your wallet to open this page.{" "}
+        <button className="link-btn" onClick={connect}>
+          Connect wallet →
+        </button>
+      </Notice>
+    );
   } else if (section === "admin") page = <AdminPage />;
   else if (section === "applicant") page = <ApplicantPage />;
   else if (section === "evaluator") page = <EvaluatorPage />;

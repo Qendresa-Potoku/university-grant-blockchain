@@ -5,8 +5,15 @@ import { AppStatus, CRITERIA, CallPhase, type GrantCall } from "../lib/types";
 import { useApp } from "../state/AppContext";
 import { go } from "../state/router";
 
+/** The contract rejects applications from evaluators and managers. */
+function useCanApply() {
+  const { wallet, roles, access } = useApp();
+  return !wallet.address || (access.applicant && !roles.isEvaluator && !roles.isManager);
+}
+
 export function PublicDashboard() {
   const { data } = useApp();
+  const canApply = useCanApply();
   if (!data) return null;
   const { calls, applications, evaluators, grants, treasury } = data;
   const winners = applications.filter((a) => a.status === AppStatus.Selected).length;
@@ -25,9 +32,11 @@ export function PublicDashboard() {
           </p>
         </div>
         <div className="hero-actions">
-          <button className="btn btn-gold" onClick={() => go("/applicant")}>
-            Apply for a grant
-          </button>
+          {canApply && (
+            <button className="btn btn-gold" onClick={() => go("/applicant")}>
+              Apply for a grant
+            </button>
+          )}
           <button className="btn btn-ghost-light" onClick={() => go("/audit")}>
             View audit log
           </button>
@@ -84,6 +93,7 @@ export function PublicDashboard() {
 }
 
 function CallCard({ call, now, apps }: { call: GrantCall; now: number; apps: number }) {
+  const canApply = useCanApply();
   const doc = useDocument<{ summary?: string; eligibility?: string[] }>(call.detailsURI, call.detailsHash);
   const open = call.phase === CallPhase.Open && call.deadline > now;
   return (
@@ -127,7 +137,7 @@ function CallCard({ call, now, apps }: { call: GrantCall; now: number; apps: num
       )}
       <div className="card-foot">
         <IntegrityBadge doc={doc} hash={call.detailsHash} />
-        {open && (
+        {open && canApply && (
           <button className="btn btn-primary btn-sm" onClick={() => go("/applicant")}>
             Apply now
           </button>

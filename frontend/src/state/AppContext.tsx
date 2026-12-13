@@ -14,7 +14,9 @@ import {
   NETWORK_NAME,
 } from "../lib/chain";
 import { loadChainData, loadRoles } from "../lib/data";
+import { sameAddr } from "../lib/format";
 import type { ChainData, Roles } from "../lib/types";
+import { pageAccess, type PageAccess } from "./access";
 import { createWalletSynchronizer, NO_ROLES } from "./walletSync";
 
 export interface Toast {
@@ -37,6 +39,9 @@ interface Ctx {
   refresh: () => Promise<void>;
   wallet: Wallet;
   roles: Roles;
+  /** True until the roles of the connected account are read from the contracts. */
+  rolesLoading: boolean;
+  access: PageAccess;
   wrongNetwork: boolean;
   connect: () => Promise<void>;
   switchNetwork: () => Promise<void>;
@@ -192,6 +197,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [pushToast, syncWallet]);
 
+  // The synchronizer sets the NO_ROLES object itself until loadRoles returns a new one.
+  const rolesLoading = !!wallet.address && roles === NO_ROLES;
+  const access = pageAccess(roles, {
+    connected: !!wallet.address && !rolesLoading,
+    hasApplied: !!data?.applications.some((a) => sameAddr(a.applicant, wallet.address ?? "")),
+  });
+
   const wrongNetwork = !!wallet.address && wallet.chainId !== CHAIN_ID;
 
   const runTx = useCallback<Ctx["runTx"]>(
@@ -223,7 +235,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   return (
     <AppContext.Provider
-      value={{ data, loadError, refresh, wallet, roles, wrongNetwork, connect, switchNetwork, runTx, toasts, dismiss }}
+      value={{
+        data,
+        loadError,
+        refresh,
+        wallet,
+        roles,
+        rolesLoading,
+        access,
+        wrongNetwork,
+        connect,
+        switchNetwork,
+        runTx,
+        toasts,
+        dismiss,
+      }}
     >
       {children}
     </AppContext.Provider>
