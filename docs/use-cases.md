@@ -64,7 +64,7 @@ flowchart LR
   3. The call opens for applications.
 - **Alternative flows:** The contract rejects a deadline in the past, or weights that do not add up to 100%.
 - **Result:** The rules are public and cannot be changed.
-- **Where:** Manager → New grant call, `createGrantCall`
+- **Where:** Administrator → Grant calls, `createGrantCall`
 
 ## UC2: Submit an application
 
@@ -79,7 +79,7 @@ flowchart LR
   - Amount above the limit, or a second application: rejected.
   - The wallet belongs to an evaluator or a manager: rejected.
 - **Result:** The application is `Submitted`.
-- **Where:** Grants → Apply, `submitApplication`
+- **Where:** Applicant → Available grants, `submitApplication`
 
 ## UC3: Assign evaluators
 
@@ -92,7 +92,7 @@ flowchart LR
   - The evaluator is the applicant: rejected with "Applicant cannot evaluate own application".
   - The evaluator is unavailable: the manager removes the pending assignment with a public reason.
 - **Result:** The application is `UnderReview`.
-- **Where:** Manager, `registerEvaluator`, `assignEvaluator`, `unassignEvaluator`
+- **Where:** Administrator → Evaluators, Applications and Evaluation progress, `registerEvaluator`, `assignEvaluator`, `unassignEvaluator`
 
 ## UC4: Declare a conflict of interest
 
@@ -131,7 +131,7 @@ flowchart LR
   3. The best applications become winners, up to the limit set in the call.
 - **Alternative flow:** If an application is not ready, the contract rejects the selection.
 - **Result:** The ranking is final. Applications are `Selected` or `NotSelected`.
-- **Where:** Manager → Close submissions, Select winners, `closeSubmissions`, `finalizeSelection`
+- **Where:** Administrator → Grant calls, Ranking & winners, `closeSubmissions`, `finalizeSelection`
 
 ## UC7: Approve a grant
 
@@ -144,7 +144,7 @@ flowchart LR
 - **Alternative flows:** The contract rejects an application that did not win, an amount above the
   request, or a grant the treasury cannot cover.
 - **Result:** The grant is `Active`.
-- **Where:** Funding, `approveGrant`
+- **Where:** Administrator → Grants & disbursements, `approveGrant`
 
 ## UC8: Submit a report
 
@@ -155,7 +155,7 @@ flowchart LR
   2. Its hash is recorded on-chain.
 - **Alternative flow:** If the manager rejects the report, the applicant sees the reason and submits a new one.
 - **Result:** The stage is `ReportSubmitted`.
-- **Where:** My grants, `submitReport`
+- **Where:** Applicant → Grant disbursements, `submitReport`
 
 ## UC9: Pay a stage
 
@@ -169,7 +169,7 @@ flowchart LR
   - The stage was already paid, is out of order or is not approved: rejected.
   - The transfer fails: nothing changes, and the payment can be tried again.
 - **Result:** The stage is `Released`. After the last stage, the grant is `Completed`.
-- **Where:** `approveReport`, `rejectReport`, `releaseStage`. These have no screen in the app yet.
+- **Where:** Administrator → Grants & disbursements, `approveReport`, `rejectReport`, `releaseStage`
 
 ## UC10: Void an evaluation
 
@@ -180,7 +180,7 @@ flowchart LR
   2. The score is removed from the average.
 - **Alternative flow:** If too few evaluations remain, the manager must assign another evaluator before the selection.
 - **Result:** The correction is public. The administrator cannot write or change a score.
-- **Where:** Manager → Void, `voidEvaluation`
+- **Where:** Administrator → Evaluation progress, `voidEvaluation`
 
 ## UC11: Review the public record
 
@@ -191,7 +191,7 @@ flowchart LR
   2. They check scores, conflicts, payments and transaction hashes.
   3. The app compares each document it opens with its on-chain hash.
 - **Alternative flow:** If a document was changed, the app shows a warning.
-- **Where:** Grants, Manager (read-only), Audit log, application and grant details
+- **Where:** Public dashboard, Audit log, application and grant details
 
 ## Course acceptance criteria
 
